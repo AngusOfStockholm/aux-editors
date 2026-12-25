@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AUX–Q · Patch transfer notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:5vh auto;padding:0 24px 40px;max-width:760px;background:#f4f4ef;color:#212320;font:17px/1.5 'Helvetica Neue',Arial,sans-serif}
+h1,h2{letter-spacing:-.04em;line-height:1.12}h2{font-size:23px;margin-top:30px}
+a{color:#95320e}strong{font-weight:600}li{margin:10px 0}
+pre{white-space:pre-wrap;background:#191b19;color:#b7dc84;padding:16px;border-radius:8px;font-size:14px}
+small{font:600 12px Menlo,monospace;letter-spacing:.07em;color:#686a63}
+</style>
+</head>
+<body>
+<small>AUX–Q / ALESIS QUADRAVERB / MIDI OFFLINE</small>
+<h1>Audition one patch at a time</h1>
+<p>Keep the radars local. A future <strong>Audition</strong> command could send one complete sound to the temporary edit buffer. Use <strong>Store</strong> on the rack to keep it. The current faceplate makes local drafts only. Its JSON files work in AUX–Q and contain no SysEx.</p>
+<h2>First test with the rack</h2>
+<ol>
+<li>Identify the firmware. Connect both MIDI directions via a SysEx-capable interface, enable SysEx on the rack and select the interface ports explicitly. Close any other editor using the same ports. Back up the bank and any unsaved sound before testing.</li>
+<li>Read the edit buffer twice. Check the header, destination, length, configuration, name and a few visible values against the front panel. Keep an unmodified copy. Stop on a mismatch or timeout.</li>
+<li>Start from a known QuadMode patch. Verify that decoding and re-encoding preserves the entire dump before editing any fields. Check modulation assignments for changes to the direct level. Preserve unedited and firmware-specific bytes. The local list numbers are independent of rack memories.</li>
+<li>Mute the mixer return. After explicit confirmation, send one validated patch to the edit buffer. This replaces any unsaved edits there. Leave the program selector alone. Wait for the unit to finish loading, request the edit buffer again and compare it with the intended values. Stop on a mismatch or an overflow warning.</li>
+<li>Bring up the return slowly and listen to a short mono pluck in isolation. Check for any immediate dry signal and listen to both outputs. To keep the result, check the destination on the rack before using Store. Otherwise restore the saved buffer or recall a stored program.</li>
+</ol>
+<h2>How the transfer works</h2>
+<p>The <a href="https://quadraverb.nl/images/Quadraverb%20service%20manual.pdf">Alesis service manual, §11</a> documents the Plus. The <a href="https://qverb.app/sysex">QVERB implementation notes</a> describe the same core messages for both versions. The original <a href="https://quadraverb.nl/manuals/QuadraVerb_Ref_Man_v1.0.pdf">reference manual</a> covers SysEx and the edit buffer on pp. 83–85. The exact firmware and interface still need a read-only test.</p>
+<pre>Read buffer    F0 00 00 0E 02 03 64 F7
+Buffer dump    F0 00 00 0E 02 02 64 [147 data bytes] F7</pre>
+<p>All numbers in the frames are hexadecimal. The target <code>64</code> means decimal 100, the temporary buffer. Values 0–99 address stored programs and values over 100 select the entire bank. A sender should accept only the temporary destination. A single patch holds 128 bytes, packed most-significant bit first into 147 seven-bit data bytes. The complete message occupies 155 bytes.</p>
+<h2>What about live control?</h2>
+<p>Alesis provides a separate 12-byte parameter edit message (opcode 01) with its own value encoding. Continuous dragging could flood the rack. QVERB recommends throttling, and Alesis documents a MIDI input buffer overflow warning. Keep full dumps off the drag path. For performance, the original unit's MOD section can map up to eight parameters to MIDI controllers. Try a mod wheel assigned to chorus depth with a small range, and keep direct return levels out of the mappings.</p>
+</body>
+</html>
