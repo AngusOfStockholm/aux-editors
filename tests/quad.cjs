@@ -1,6 +1,17 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const Q=require('../quad/model.js');
+const midi=require('../quad/midi.js');
+function unpack(frame){
+  assert.equal(frame.length,155);
+  assert.deepEqual([...frame.slice(0,7)],[240,0,0,14,2,2,100]);
+  assert.equal(frame.at(-1),247);
+  const body=frame.slice(7,-1);
+  assert(body.every(b=>b<128));
+  const bits=Array.from(body,b=>b.toString(2).padStart(7,'0')).join('');
+  assert.equal(bits.slice(1024),'00000');
+  return Buffer.from(bits.match(/.{8}/g).map(b=>parseInt(b,2)));
+}
 const Radar=require('../radar.js');
 assert.equal(Q.bank.length,8);
 for(const p of Q.bank){
@@ -14,6 +25,11 @@ for(let a=0;a<Q.types[1].length;a++)
 for(let b=0;b<Q.types[2].length;b++)
 for(let c=0;c<Q.types[3].length;c++){
   const p=Q.make('Test','',[0,a,b,c]);
+  const data=unpack(midi.encode(p));
+  assert.deepEqual([data[26],data[39],data[50]],[a,b,c]);
+  assert.equal(data.readUInt16BE(42),[500,250,315][b]);
+  assert.deepEqual([...data.slice(68,75)],[0,0,0,50,34,35,69]);
+  assert.equal(data.toString('ascii',106,120),'Test          ');
   assert(Q.valid(p));
   assert.equal(keyList(p,1).length,a===4?1:a===5?2:3);
   assert.equal(keyList(p,2).includes('right'),b===1);
@@ -58,6 +74,24 @@ for(const patch of [null,{},Q.make('a'.repeat(15)),Q.make('name','',[0,0,4,0]),
 const page=fs.readFileSync(path.join(__dirname,'../quadraverb.html'),'utf8');
 for(const [,file] of page.matchAll(/<script src="([^"]+)"/g)){
   const script=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-  assert(!/requestMIDIAccess|\.send\(|fetch\(/.test(script));
+  assert(!/fetch\(/.test(script));
+  if(file!=='quad/midi.js')assert(!/\.send\(/.test(script));
 }
+async function checkSend(){
+  const sent=[];
+  const port={type:'output',state:'connected',open(){this.connection='open'},send(bytes){sent.push(bytes)}};
+  assert.equal(await midi.audition(port,Q.bank[0]),155);
+  const data=unpack(sent[0]);
+  assert.equal(data.toString('ascii',106,120),'Orbital Garden');
+  assert.equal(data.readUInt16BE(45),375);
+  assert.equal(data.readUInt16BE(2),200);
+  assert.equal(data.readUInt16BE(7),310);
+  assert.equal(data[6],125);
+  await assert.rejects(midi.audition(port,{}));
+  await assert.rejects(midi.audition({...port,state:'disconnected'},Q.bank[0]));
+  await assert.rejects(midi.audition({...port,open(){this.state='disconnected'}},Q.bank[0]));
+  assert.equal(sent.length,1);
+  console.log('Single edit buffer transfer verified on simulated MIDI OUT');
+}
+checkSend().catch(e=>{console.error(e);process.exitCode=1});
 console.log(count,'QuadMode combinations, local bank, ranges and import guards checked.');
