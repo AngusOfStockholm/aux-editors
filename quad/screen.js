@@ -102,6 +102,7 @@ function modulePanel(i){
   return screen;
 }
 function draw(){
+  deploy.cancel();
   document.body.classList.toggle('quad',quad);
   $('#focusMode').setAttribute('aria-pressed',!quad);$('#quadMode').setAttribute('aria-pressed',quad);
   $('#now').textContent=current().name;
@@ -110,7 +111,7 @@ function draw(){
 }
 function focusOn(i){quad=false;active=i;draw()}
 function toggle(value){quad=value;draw()}
-$('#now').onclick=$('#focusMode').onclick=()=>toggle(false);
+$('#focusMode').onclick=()=>toggle(false);
 $('#quadMode').onclick=()=>toggle(true);
 $('#mix').onclick=mix;
 $('#add').onclick=()=>details(false,true);
@@ -143,11 +144,87 @@ $('#file').onchange=async e=>{
     if(adjusted)modal('EQ adjusted',el('p','','The imported copy keeps the mid frequency and moves crossed shelves to either side. The original file is unchanged.'));
   }catch{modal('Cannot open patch',el('p','','Choose a valid AUX–Q JSON export. QVERB files and hardware dumps use a different format.'))}
 };
-$('#midi').onclick=()=>{
-  const guide=el('a','','Read the transfer notes ↗');guide.href='quad/transfer.html';guide.target='_blank';guide.rel='noopener';
-  modal('MIDI offline',el('p','','This faceplate edits local drafts only. It sends no MIDI and generates no audio. Export saves an AUX–Q JSON file.'),
-    el('p','','For a future audition, the intended target is the temporary edit buffer. Store a keeper on the rack after listening.'),guide);
-};
+const outputKey='aux-q-output-v1';
+let midiAccess,requestAccess,outputChoice;
+try{outputChoice=JSON.parse(localStorage.getItem(outputKey))}catch{}
+function outputs(){
+  return midiAccess?[...midiAccess.outputs.values()].filter(o=>o.state==='connected'&&
+    !/MS(PLUS|\+)SERIES|MS70CDR/i.test((o.name||'').replace(/[\s_-]/g,''))):[];
+}
+function selectedOutput(){
+  const ports=outputs();
+  if(outputChoice)return ports.find(o=>o.id===outputChoice.id&&o.name===outputChoice.name);
+  // A single, known DIN gateway can be used without a separate setup dialog.
+  if(ports.length===1&&/Scarlett 2i4|QuadraVerb/i.test(ports[0].name))return ports[0];
+}
+function rememberOutput(port){
+  outputChoice={id:port.id,name:port.name};
+  try{localStorage.setItem(outputKey,JSON.stringify(outputChoice))}catch{}
+}
+function portLabel(){
+  const port=selectedOutput();
+  deploy.port(port?.name||outputChoice?.name||'Choose output',!!port);
+}
+async function connectOutput(){
+  if(!navigator.requestMIDIAccess)throw Error('Use Chrome with Web MIDI support.');
+  if(!midiAccess){
+    requestAccess??=navigator.requestMIDIAccess({sysex:true}).then(access=>{
+      midiAccess=access;
+      access.addEventListener('statechange',portLabel);
+    }).finally(()=>{requestAccess=null});
+    await requestAccess;
+  }
+  portLabel();
+}
+async function midiSetup(){
+  const box=el('div','edit'),out=el('select'),label=el('label','','MIDI output');
+  const status=el('div','sub','Looking for outputs…');
+  label.append(out);
+  const download=btn('Export edit buffer .syx',()=>{
+    const p=current();
+    const url=URL.createObjectURL(new Blob([QMidi.encode(p)],{type:'application/octet-stream'}));
+    const a=el('a');a.download=p.name+'.syx';a.href=url;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  });
+  const guide=el('a','','Transfer notes ↗');guide.href='quad/transfer.html';guide.target='_blank';guide.rel='noopener';
+  box.append(label,status,download,guide);
+  modal('Config · QuadraVerb Plus',box);
+  function refresh(){
+    out.replaceChildren(new Option('Choose an output…',''));
+    for(const port of outputs())out.add(new Option(port.name||port.id,port.id));
+    out.value=selectedOutput()?.id||'';
+    status.textContent=out.options.length>1?'MIDI OUT → QuadraVerb IN · One-way transfer':'No MIDI output found.';
+  }
+  out.onchange=()=>{
+    const port=midiAccess.outputs.get(out.value);
+    if(!port)return refresh();
+    rememberOutput(port);
+    portLabel();dialog.close();
+  };
+  try{
+    await connectOutput();
+    if(!box.isConnected||!dialog.open)return;
+    refresh();
+    midiAccess.addEventListener('statechange',refresh);
+    dialog.addEventListener('close',()=>midiAccess.removeEventListener('statechange',refresh),{once:true});
+  }catch(err){status.textContent=err.message}
+}
+const deploy=createDeployment({
+  button:$('#send'),settings:$('#connect'),notice:$('#sendStatus'),current,
+  configure:midiSetup,
+  prepare:async patch=>{
+    await connectOutput();
+    const port=selectedOutput();
+    if(!port)throw Error('Choose the QuadraVerb output in Config.');
+    return {destination:port.name,async write(){
+      if(selectedOutput()!==port)throw Error('MIDI output changed. Choose the output again.');
+      await QMidi.audition(port,patch);
+      rememberOutput(port);
+      return patch.name+' · Sent via '+port.name;
+    }};
+  }
+});
+portLabel();
 document.addEventListener('keydown',e=>{
   if(dialog.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key.toLowerCase()==='q')toggle(!quad);

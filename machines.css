@@ -1,30 +1,85 @@
-/* Keep the processor selector in the same position in both editors. */
-.machines{display:flex;align-items:stretch;flex:none;padding:3px;background:#dedfd8;border-radius:8px;gap:2px}
-.machines :is(span,a){display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:0 12px;border-radius:6px;color:#444641;font-size:14px;font-weight:550;letter-spacing:-.02em;text-decoration:none}
+/* Same header geometry even when Quad fills the rest of the window. */
+html{scrollbar-gutter:stable}
+body{--inset:max(2.6vw,(100% - 1240px)/2);--bar:76px;max-width:none;padding-inline:var(--inset)}
+body header,body.quad header{
+  position:sticky;top:0;z-index:3;display:grid;align-items:center;
+  height:var(--bar);grid-template-columns:145px auto minmax(0,1fr) auto auto;
+  gap:clamp(12px,1.55vw,24px);background:#f4f4ef;border-bottom:1px solid #bdbfb7;
+  padding:0;color:#212320
+}
+body.quad header{padding-inline:var(--inset)}
+body header :is(h1,.brand){font:700 29px/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.06em;gap:8px;white-space:nowrap;margin:0}
+body header :is(h1,.brand) svg{width:37px;height:33px}
+.machines{display:grid;grid-template-columns:80px 120px;padding:3px;background:#dedfd8;border-radius:8px;gap:2px}
+.machines :is(span,a){display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;border-radius:6px;color:#444641;font-size:14px;font-weight:550;letter-spacing:-.02em;text-decoration:none}
 .machines [aria-current]{background:#222421;color:#fff}
 .machines [aria-current]::before{content:'';width:7px;height:7px;background:#ff692c;border-radius:50%}
 .machines a:hover{background:#f9f9f5;color:#191b19}
-.machines a:focus-visible{outline:2px solid #ba3c04;outline-offset:1px}
+header :is(a,button):focus-visible{outline:2px solid #ba3c04;outline-offset:1px}
+.patchHeading{min-width:0;padding-left:17px;border-left:1px solid #c5c6bf}
+.patchHeading small,.deploy small,#saved{display:block;color:#65675f;font:550 10px/1.3 var(--mono);letter-spacing:.065em;text-transform:uppercase}
+body header .patchHeading #now{display:block;max-width:100%;font-size:17px;font-weight:550;letter-spacing:-.03em;padding:0;line-height:1.35}
+.patchHeading #now,.deploy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editorTools,.deploy{display:flex;align-items:center;gap:10px}
+.deploy{position:relative}
+body header .deploy button{white-space:nowrap;height:42px;min-height:42px;border-radius:7px;box-shadow:none;padding:0;transition:background .12s}
+body header #connect{width:147px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:center;justify-content:stretch;justify-items:start;background:none;border:1px solid #c4c6be;padding:0 10px;text-align:left}
+body header #connect:hover{background:#e8e9e3}
+.deploy small:before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#a0a19d}
+.deploy [data-ready=true] small:before{background:#288544}
+.deploy span{display:block;width:100%;font-size:13px;font-weight:550;letter-spacing:-.02em}
+body header #send{flex:none;width:124px;background:#ff6025;color:#171815;border:1px solid #f7561e;font-size:15px;font-weight:600;letter-spacing:-.025em;gap:8px}
+body header #send:hover{background:#ff743e}
+body header #send:after{content:'→';font:20px/1 Arial}
+body header #send[data-state=armed]{background:#212320;color:white;border-color:#212320}
+body header #send[data-state=armed]:after{content:'✓';color:#ff7944;font-size:17px}
+body header #send[data-state=busy]{opacity:1;background:#dedfd8;border-color:#caccc4}
+body header #send[data-state=busy]:after{content:none}
+#sendStatus{position:absolute;top:calc(100% + 6px);right:0;width:max-content;max-width:min(385px,91vw);padding:10px 13px;background:#20221f;color:#fafaf7;border-radius:7px;box-shadow:0 4px 12px #0002;font-size:14px;line-height:1.4;overflow-wrap:anywhere;pointer-events:none}
+#sendStatus[data-kind=done]{background:#225c3c}
+#sendStatus[data-kind=error]{background:#8c3012}
+@media(min-width:921px){.quad #screens{height:calc(100dvh - var(--bar))}}
 @media(max-width:1180px){
-  header :is(.subtitle,.model){display:none}
-  .quad #now{max-width:15vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body header,body.quad header{grid-template-columns:120px auto minmax(0,1fr) auto auto;gap:10px}
+  .machines{grid-template-columns:64px 108px}
+  body header :is(h1,.brand){font-size:24px}
+  .editorTools,.deploy{gap:6px}
+  .editorTools button,.editorTools .views button{padding-inline:9px;font-size:13px}
+  body header #connect{width:130px}
+  .patchHeading{padding-left:9px}
 }
-@media(max-width:1020px){
-  .quad #now{display:none}
-  header,.quad header{gap:10px}
-  .machines :is(span,a){padding:0 9px;font-size:13px}
+@media(max-width:1000px){
+  body{--bar:110px}
+  body header,body.quad header{grid-template-columns:128px 1fr auto;grid-template-rows:48px 40px;gap:6px 12px;align-content:center}
+  .patchHeading{grid-column:2;grid-row:1}
+  .deploy{grid-column:3;grid-row:1}
+  .machines{grid-column:1/3;grid-row:2;justify-self:start}
+  .editorTools{grid-column:3;grid-row:2;justify-self:end}
+  #sendStatus{top:calc(100% + 52px)}
 }
-@media(max-width:850px){
-  header,.quad header{height:auto;flex-wrap:wrap;padding-block:10px}
-  .machines{order:5;flex:1 0 100%}
-  .machines :is(span,a){flex:1}
-  header .brand{font-size:24px;gap:6px}
-  header .brand svg{width:30px}
+@media(max-width:610px){
+  body{--inset:10px}
+  body header,body.quad header{grid-template-columns:1fr auto;gap:4px}
+  .deploy,.editorTools{grid-column:2}
+  .machines{grid-column:1;grid-template-columns:54px 92px}
+  .machines :is(span,a){gap:4px;font-size:12px}
+  .patchHeading,.editorTools .views i{display:none}
+  .editorTools button,.editorTools .views button{padding-inline:6px;font-size:12px}
+  body header #connect{width:116px;padding-inline:7px}
+  body header #send{width:108px;font-size:14px;gap:4px}
+  body header :is(h1,.brand){font-size:21px;gap:4px}
+  body header :is(h1,.brand) svg{width:26px}
 }
-@media(max-width:550px){
-  header,.quad header{gap:6px}
-  header #midi{width:auto;order:0}
-  header :is(.brand,h1){margin-right:auto}
-  header .grow{display:none}
-  header #midi{font-size:11px}
+@media(max-width:415px){
+  body header,body.quad header{grid-template-columns:1fr 1fr}
+  .deploy{grid-column:1/3;justify-self:end;max-width:calc(100% - 94px)}
+  header :is(.brand,h1){grid-column:1;grid-row:1}
+  body header #connect{width:96px;min-width:0}
+  .deploy span{font-size:12px}
+  body header #send{width:96px;font-size:13px}
+  .editorTools,.editorTools .views{gap:2px}
+  .editorTools button,.editorTools .views button{padding-inline:4px;font-size:11px;white-space:nowrap}
+  .machines{grid-template-columns:46px 80px}
+  .machines [aria-current]::before{display:none}
 }
+.deploy small::after{content:'  ↗';color:#595b55}

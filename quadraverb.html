@@ -15,15 +15,19 @@
     <a href="index.html" title="Switch to Zoom MS-70CDR+">CDR+</a>
     <span aria-current="page">QuadraVerb</span>
   </nav>
-  <div class="model">Alesis QuadraVerb<small>QUADMODE · 01</small></div>
-  <button id="now" title="Return to the patch bank"></button>
-  <div class="grow"></div>
-  <button id="mix">Routing &amp; mix</button>
+  <div class="patchHeading"><small>Current patch</small><span id="now"></span></div>
+  <div class="editorTools">
+    <button id="mix">Routing &amp; mix</button>
   <div class="views" role="group" aria-label="View">
     <button id="focusMode" title="Focus view (Q)"><i></i>Focus</button>
     <button id="quadMode" title="Quad view (Q)"><i></i>Quad</button>
   </div>
-  <button class="plain" id="midi" title="MIDI transfer guide">MIDI offline</button>
+  </div>
+  <div class="deploy">
+    <button id="connect" type="button" title="MIDI settings"><small>Config</small><span>Set up</span></button>
+    <button id="send" type="button">Send patch</button>
+    <div id="sendStatus" role="status" hidden></div>
+  </div>
 </header>
 <main>
   <aside>
@@ -54,8 +58,10 @@
   <div class="row"><h2 id="modalName"></h2><button id="close" aria-label="Close">×</button></div>
   <div id="content"></div>
 </dialog>
+<script src="deploy.js"></script>
 <script src="radar.js"></script>
 <script src="quad/model.js"></script>
+<script src="quad/midi.js"></script>
 <script src="quad/panel.js"></script>
 <script src="quad/screen.js"></script>
 </body>

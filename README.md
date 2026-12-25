@@ -2,13 +2,19 @@
 
 [Open CDR+](https://angusofstockholm.github.io/aux-editors/) · [Open QuadraVerb](https://angusofstockholm.github.io/aux-editors/quadraverb.html)
 
-Use the header to switch processors. The editors run entirely in your browser. The Zoom editor can communicate with an MS-70CDR+ over Web MIDI in a compatible browser such as desktop Chrome. The QuadraVerb editor works offline and edits local drafts only. Switching editors leaves the hardware alone. Reconnect MIDI when returning to the Zoom editor.
+Use the header to switch processors. The editors run entirely in your browser. The Zoom editor can communicate with an MS-70CDR+ over Web MIDI in a compatible browser such as desktop Chrome. The QuadraVerb Plus editor drafts offline and can send one QuadMode patch at a time to the edit buffer via Web MIDI. Switching editors leaves the hardware alone. Both editors connect on demand.
+
+## Send a patch
+
+In either editor, click **Send patch** in the top right. Check the patch and destination, then click **Confirm** on the same button. Escape or a click elsewhere cancels the preview. Editing a sound stays local until you send it.
+
+**Config** sits beside Send patch. Use it to inspect the connected Zoom or select the MIDI output feeding the QuadraVerb. Chrome may ask for MIDI and SysEx permission. The Zoom reads the sound back after a transfer. For a one-way QuadraVerb connection, the editor reports the output used and you can check the name on the rack.
 
 Each browser keeps its own patches, ratings and settings. Opening the hosted site starts a separate library from the downloaded version. To move a sound between computers, export it and open the file in the corresponding editor. Use **Export** and **Open .zptc** for CDR+, or **Export JSON** and **Import** for QuadraVerb.
 
 ## AUX–Q
 
-For the Alesis QuadraVerb, open [AUX–Q](quadraverb.html) directly in Chrome. It shares the radar component and has a separate local patch bank. Q toggles Focus and Quad, and 1–4 focus individual modules. Click the module type to choose a flavor, or the patch name to edit its details. Drafts save in this browser. Export JSON saves a portable AUX–Q copy. The EQ sketch is illustrative and the eight starters have not been auditioned on hardware. See [transfer notes](quad/transfer.html) for the proposed edit-buffer workflow. AUX–Q sends no MIDI.
+For the Alesis QuadraVerb, open [AUX–Q](quadraverb.html) directly in Chrome. It shares the radar component and has a separate local patch bank. Q toggles Focus and Quad, and 1–4 focus individual modules. Click the module type to choose a flavor, or the patch name to edit its details. Drafts save in this browser. Export JSON saves a portable AUX–Q copy. The EQ sketch is illustrative. **Send patch → Confirm** loads the temporary edit buffer. Orbital Garden was displayed and auditioned on Plus firmware 2.02. Individual parameters have not been independently checked. See [transfer notes](quad/transfer.html) for cabling and saving.
 
 ## AUX–70
 
@@ -18,7 +24,7 @@ Open [index.html](index.html) directly in Chrome. Keep the adjacent JavaScript a
 
 1. Keep the synth on its usual mixer channel. Start with the return muted and aux level down. Connect a post-fader aux send to L/MONO. Bring the processor outputs back on a stereo return or a pair of line inputs panned left and right. Keep the return's own send to this aux fully down.
 2. Select **Pulse Grid**. In the processor menu, turn **AUTO SAVE off** and choose a spare memory. The default on the processor is on. The processor can start with an empty patch.
-3. Close other MIDI editors. Use a USB data cable, choose **Connect MIDI** and allow SysEx. Check the patch shown. **Send to Zoom** shows the current and proposed patches. Use **Export original** if you need a backup. Confirm that AUTO SAVE is off and the return is muted or disconnected. Choose **Send full patch** and stay on this memory until verification finishes. Save on the processor before switching patches if you want to keep it.
+3. Close other MIDI editors. Connect a USB data cable. **Config → Export original** makes an optional backup. Choose **Send patch → Confirm** and stay on this memory until verification finishes. Save on the processor before switching patches if you want to keep it.
 4. Check for missing modules or DSP overload. Start at a low level. Listen to just the return, keeping the send active. A short synth pluck should produce the first repeat about 250 ms later, with no immediate attack. Restore the main channel and blend with the mixer. Mute the return before bypassing the processor, disabling the first module or changing patches.
 5. For a pad, try **Glass Hall**. Its 42 ms pre-delay makes space for the attack. For softer movement try **Slow Drift**. Use **Backwash** for reverse swells into shimmer.
 
@@ -26,9 +32,9 @@ Open [index.html](index.html) directly in Chrome. Keep the adjacent JavaScript a
 
 **← Zoom** matches the [Zoom display](https://zoomcorp.com/manuals/ms-70cdrplus-en/). Input is on the right, and the signal flows left. **Left to right →** flips the view. Both keep the same slot numbers, settings and file data. Slot 01 always processes the input first. In Backwash, Reverse Reverb (01) feeds Shimmer Reverb+ (02). Use **Module settings** to actually move a module.
 
-To remove a module, select it in the chain and choose **Module settings → Remove module**. The change is saved immediately in the local bank. **Delete** removes an entire custom patch. If removal is unavailable, the dialog explains which module needs to stay or be replaced. The processor changes only after you use **Send to Zoom → Send full patch**.
+To remove a module, select it in the chain and choose **Module settings → Remove module**. The change is saved immediately in the local bank. **Delete** removes an entire custom patch. If removal is unavailable, the dialog explains which module needs to stay or be replaced. The processor changes only after you use **Send patch → Confirm**.
 
-**MIDI device** reads the current edit buffer. For a multi-module patch with the same name as the editor it compares the module IDs in order and flags reversed or different chains. Saving a patch to memory is a separate step on the processor.
+**Config** reads the current edit buffer. For a multi-module patch with the same name as the editor it compares the module IDs in order and flags reversed or different chains. Saving a patch to memory is a separate step on the processor.
 
 ## From mono digital synth to stereo return
 
@@ -62,9 +68,9 @@ The heading above the radar identifies the selected module and its slot. Selecti
 
 The MIDI adapter recognizes the shared **ZOOM MS Plus Series** port on macOS and model-specific MS-70CDR+ names. It requires a single matching input and output and verifies the MS-70CDR+ identity 52 6E 00 26 00. If more than one candidate is present, disconnect the extra MS Plus devices and retry.
 
-- **Send full patch** loads the local name, description, chain and values into the processor’s current edit buffer, using standard routing, level 100 and 120 BPM. It works from an empty patch and replaces any unsaved edits there.
+- **Send patch → Confirm** loads the local name, description, chain and values into the processor’s current edit buffer, using standard routing, level 100 and 120 BPM. It works from an empty patch and replaces any unsaved edits there.
 - **Parameters only** is offered for matching enabled chains. It keeps the existing name, description, level, tempo and routing.
-- The editor checks the memory number when reported, re-reads the current patch before sending, rejects changed data and checks the module chain and values after sending. It does not write a bank or change global settings. AUTO SAVE can persist edits when on. Leave it off during testing. The checkbox records your confirmation and does not change the setting.
+- The editor checks the memory number when reported, re-reads the current patch before sending, rejects changed data and checks the module chain and values after sending. It does not write a bank or change global settings. AUTO SAVE can persist edits when on. Leave it off during testing. The editor leaves that setting alone.
 
 Hardware checks on an MS-70CDR+ via Chrome on macOS confirmed identity, current-patch reads, and full upload and readback of Glass Hall and Backwash from empty patches. On memory 98 a second read confirmed both Backwash slots and DRY off in slot 01. Parameter-only sends and description transfers have simulation coverage. Audio, available DSP for arbitrary combinations and external editor import have not been verified.
 
@@ -74,4 +80,4 @@ This is an independent, offline implementation based on Waveformer’s [Zoom Exp
 
 The module tables come from the local MS-70CDR+ backup. To regenerate them from the same backup, run `node tools/catalog.cjs "/path/to/backup"`. This reads ZD2 metadata. The independent SVG drawings in `glyphs.js` use the Zoom module codes as keys. Run `node tools/glyph-sheet.cjs` to rebuild the labeled sheet. Module descriptions and listening suggestions are in `guide.js`. The expanded algorithms and starter sounds have file and simulation checks only. Audition them with the return low before live use.
 
-Optional developer checks require Node.js only. Run `node tests/check.cjs` to test file round trips, wet-first validation and simulated MIDI. Append a directory path containing native .zptc files to check decoding against a backup. Tests do not connect to MIDI ports.
+Optional developer checks require Node.js only. Run `node tests/check.cjs` to test file round trips, wet-first validation and simulated MIDI. Append a directory path containing native .zptc files to check decoding against a backup. Run `node tests/quad.cjs` for the QuadraVerb and `node tests/deploy.cjs` for the shared controls. Tests do not connect to MIDI ports.
