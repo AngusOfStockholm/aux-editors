@@ -42,8 +42,8 @@ window.addEventListener('pagehide',()=>{
   try {sessionStorage.setItem('aux70-view',JSON.stringify({selected,focus}))} catch {}
 });
 function persist(){
-  try {localStorage.setItem(storage,JSON.stringify(bank))}
-  catch {toast('Browser storage unavailable. Export your patch before leaving.')}
+  try {localStorage.setItem(storage,JSON.stringify(bank));$('#saved').textContent='Saved locally'}
+  catch {$('#saved').textContent='Session only';toast('Browser storage unavailable. Export your patch before leaving.')}
 }
 const icons=[
  'M1 25V6m4 19V2m4 23V5m4 20V9m4 16V13m4 12v-9m4 9v-6m4 6v-4m4 4v-2',
@@ -104,6 +104,8 @@ function renderChain(){
   if(p.slots.length<6) chain.append(button('＋ Add module',addEffect,'slot add'));
 }
 function render(){
+  deploy.cancel();
+  $('#now').textContent=patch().name;
   renderBank();
   const p=patch(), original=Aux.bank[selected];
   $('#category').textContent='P. '+num(selected+1)+'   /   '+(original?.voice || 'Custom');
@@ -362,7 +364,7 @@ $('#help').onclick=$('#routing').onclick=()=>{
       <li>Keep the synth on its normal mixer channel. Start with the send and return down. Connect a post-fader aux send to the processor’s L/MONO input.</li>
       <li>Route both processor outputs to a stereo return or two line channels panned left and right. Keep their sends to this same aux fully down to avoid feedback.</li>
       <li>Start with Pulse Grid. Turn AUTO SAVE off in the processor menu and use a spare patch. Keep the return muted or disconnected.</li>
-      <li>Connect USB, allow MIDI and SysEx, then use Send to Zoom. Choose Send full patch to transfer the complete chain, or Parameters only to edit matching modules. Alternatively export the file and load it with <a href="https://sym.bios.is/" target="_blank" rel="noopener">sym.bios.is</a>.</li>
+      <li>Connect USB and allow MIDI and SysEx. Click Send patch, then Confirm in the same place. Open Config for original patch export or parameter-only edits on a matching chain. Alternatively export the file and load it with <a href="https://sym.bios.is/" target="_blank" rel="noopener">sym.bios.is</a>.</li>
       <li>Bring levels up slowly. Solo the return while keeping the send active. With a short pluck you should hear only delayed notes. Blend at the mixer. Mute the return before bypassing or changing patches.</li>
     </ol>
     <p>In Module library, combine filters to narrow the list. Stereo includes modules with optional stereo settings or panning. Select a stereo mode where needed and check the final module in the chain. For a mono digital synth, try New patch and select one of the stereo chains.</p>
@@ -375,21 +377,45 @@ $('#help').onclick=$('#routing').onclick=()=>{
     <a href="https://github.com/thammer/zoom-explorer" target="_blank" rel="noopener">Zoom Explorer</a> · <a href="https://zoomcorp.com/media/documents/E_MS-70CDRplus_FX-list.pdf" target="_blank" rel="noopener">Zoom effects</a>`);
 };
 const pedal=new Pedal.Device(()=>{statusLight();toast('Processor disconnected')});
+const deploy=createDeployment({
+  button:$('#send'),settings:$('#connect'),notice:$('#sendStatus'),current:patch,
+  prepare:async target=>{
+    Aux.encode(target);
+    const previous=await readDevice();
+    return zoomPlan(target,previous);
+  },
+  configure:device
+});
 function statusLight(){
-  $('#connect span').textContent=pedal.ready?'MIDI device':'Connect MIDI';
-  $('#status span').textContent=pedal.ready?'USB connected':'Offline';
-  $('#status').classList.toggle('connected',Boolean(pedal.ready));
+  deploy.port(pedal.ready?pedal.output.name:'MS-70CDR+',pedal.ready);
 }
-async function device(send=false){
-  try {
+let reading;
+function readDevice(){
+  if(!reading)reading=(async()=>{
     if(!pedal.ready){
-      show('Connecting…','<p>Allow MIDI and SysEx to identify the processor over USB.</p>',true);
-      try {await pedal.connect()} catch(e){pedal.disconnect();throw e}
+      try{await pedal.connect()}catch(e){pedal.disconnect();throw e}
       statusLight();
     }
-    show('Reading processor…','',true);
-    const previous=await pedal.preview();
-    show(send?'Send to Zoom':'MS-70CDR+');
+    return pedal.preview();
+  })().finally(()=>{reading=null});
+  return reading;
+}
+function zoomPlan(target,previous,parameters=false){
+  const destination='CDR+'+(previous.memory?' · '+previous.memory:'')+(parameters?' · Parameters only':'');
+  return {destination,async write(){
+    if(parameters){
+      await pedal.apply(target.slots,previous);
+      return target.name+' · Parameters verified';
+    }
+    const result=await pedal.upload(target,previous);
+    return target.name+' · '+(result.note===target.note?'Verified on CDR+':'Sound verified · description differs');
+  }};
+}
+async function device(){
+  try{
+    show('Reading MS-70CDR+…','',true);
+    const previous=await readDevice();
+    show('Config · MS-70CDR+');
     body.append(el('p','mono',pedal.input.name+' · MS-70CDR+ verified'),el('strong','','Current patch '+(previous.memory || '')+' · '+previous.name),el('p','',chainText(previous.slots)),
       el('p','',Aux.inspect(previous)));
     if(previous.note)body.append(el('p','patchNote',previous.note));
@@ -402,49 +428,23 @@ async function device(send=false){
       if(!order)body.append(el('p','','Editor · '+chainText(patch().slots)));
     }
     const backup=button('Export original',()=>download(previous.name,previous.bytes));
-    if(!send){
-      let next;
-      try{next=Aux.fromFile(previous)}catch{}
-      if(next){
-        body.append(el('p','','Rebuild creates a local copy with DRY off, standard routing, level 100 and 120 BPM.'));
-        row(button('Rebuild locally',()=>{addPatch(next);close()},'dark'));
-      }
-      row(backup,button('Disconnect',()=>{pedal.disconnect();statusLight();close()}));
-      return;
+    let next;
+    try{next=Aux.fromFile(previous)}catch{}
+    if(next)row(button('Rebuild locally',()=>{addPatch(next);close()},'dark'));
+    if(Pedal.matches(previous,patch().slots)){
+      row(button('Parameters only',()=>{
+        close();
+        $('#send').focus();
+        deploy.arm(target=>zoomPlan(target,previous,true));
+      }));
     }
-    const target=clone(patch());
-    const sameChain=Pedal.matches(previous,target.slots);
-    body.append(el('strong','','New patch · '+target.name),el('p','',chainText(target.slots)));
-    body.append(el('p','patchNote',target.note || 'No description'));
-    body.append(el('p','','Send full patch replaces the current sound, including its name, description, modules, level and tempo. Use a spare patch. AUTO SAVE can overwrite this memory.'));
-    if(sameChain)body.append(el('p','','Parameters only keeps the existing patch name, description, level and tempo.'));
-    const check=el('input');check.type='checkbox';
-    label('AUTO SAVE off and return muted or disconnected',check);
-    async function transmit(full){
-      if(!check.checked)return;
-      try{
-        show('Sending…','<p>Stay on the current patch while the processor loads and verifies the settings.</p>',true);
-        const result=full?await pedal.upload(target,previous):await pedal.apply(target.slots,previous);
-        show(full?'Patch verified':'Parameters verified');
-        body.append(el('strong','',result.name+' · '+chainText(result.slots)),
-          el('p','','The processor returned the expected modules and parameter values. Save on the processor to keep the changes before switching patches.'));
-        if(full && result.note!==target.note)body.append(el('p','','The processor returned a different description. Module settings matched.'));
-        row(button('Done',close,'dark'));
-      }catch(e){fail(e)}
-    }
-    const actions=[button('Send full patch',()=>transmit(true),'orange')];
-    if(sameChain)actions.unshift(button('Parameters only',()=>transmit(false)));
-    check.onchange=()=>actions.forEach(b=>b.disabled=!check.checked);
-    check.onchange();
-    row(...actions);
-    row(backup,button('Read again',()=>device(true),'plain'));
+    row(backup,button('Disconnect',()=>{pedal.disconnect();statusLight();close()}));
   }catch(e){
     show('MIDI unavailable');
-    body.append(el('p','',e.message),el('p','','You can keep building and exporting patches offline.'));
-    row(button('Close',close),button('Retry',()=>device(send),'dark'));
-    if(pedal.ready) row(button('Disconnect',()=>{pedal.disconnect();statusLight();close()}));
+    body.append(el('p','',e.message));
+    row(button('Close',close),button('Retry',device,'dark'));
+    if(pedal.ready)row(button('Disconnect',()=>{pedal.disconnect();statusLight();close()}));
   }
 }
-$('#connect').onclick=$('#status').onclick=()=>device();
-$('#send').onclick=()=>device(true);
+statusLight();
 render();

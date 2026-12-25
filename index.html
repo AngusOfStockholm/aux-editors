@@ -26,10 +26,15 @@
     <span aria-current="page">CDR+</span>
     <a href="quadraverb.html" title="Switch to Alesis QuadraVerb">QuadraVerb</a>
   </nav>
-  <div class="subtitle">Synth multi-effects processor<br><span>ZOOM MS-70CDR+</span></div>
-  <div class="grow"></div>
-  <button class="plain" id="help">Setup guide</button>
-  <button class="dark" id="connect"><svg><use href="#usb"/></svg><span>Connect MIDI</span></button>
+  <div class="patchHeading"><small>Current patch</small><span id="now"></span></div>
+  <div class="editorTools">
+    <button class="plain" id="help">Setup guide</button>
+  </div>
+  <div class="deploy">
+    <button id="connect" type="button" title="MIDI settings"><small>Config</small><span>Set up</span></button>
+    <button id="send" type="button">Send patch</button>
+    <div id="sendStatus" role="status" hidden></div>
+  </div>
 </header>
 <main>
   <aside>
@@ -39,7 +44,7 @@
     <input id="files" type="file" accept=".zptc" multiple hidden>
   </aside>
   <article>
-    <div class="section"><h2>Patch editor</h2><button class="small" id="browse">Module library ↗</button><div class="grow"></div><button id="status" class="plain mono"><i></i><span>Offline</span></button></div>
+    <div class="section"><h2>Patch editor</h2><button class="small" id="browse">Module library ↗</button><div class="grow"></div><span id="saved" role="status">Local drafts</span></div>
     <div class="machine">
       <div class="screen">
         <div class="display">
@@ -70,7 +75,6 @@
         <button class="plain" id="reset" title="Reset patch"><svg><use href="#reset"/></svg><span>Reset</span></button>
         <div class="grow"></div>
         <button id="export"><svg><use href="#down"/></svg>Export</button>
-        <button id="send" class="orange">Send to Zoom<svg><use href="#arrow"/></svg></button>
       </div>
     </div>
   </article>
@@ -112,6 +116,7 @@
 <script src="patches.js"></script>
 <script src="library.js"></script>
 <script src="midi.js"></script>
+<script src="deploy.js"></script>
 <script src="radar.js"></script>
 <script src="app.js"></script>
 </body>
