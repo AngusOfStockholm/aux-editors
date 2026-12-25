@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AUX–Q · Alesis QuadraVerb</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="quad/panel.css">
+  <link rel="stylesheet" href="machines.css">
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M19 3A16 16 0 0 0 3 19h16zm4 0a16 16 0 0 1 16 16H23zM3 23a16 16 0 0 0 16 16V23z"/><path fill="#ff6025" d="M23 23h10l8 16H31z"/></svg>AUX–Q</h1>
+  <nav class="machines" aria-label="Processor">
+    <a href="index.html" title="Switch to Zoom MS-70CDR+">CDR+</a>
+    <span aria-current="page">QuadraVerb</span>
+  </nav>
+  <div class="model">Alesis QuadraVerb<small>QUADMODE · 01</small></div>
+  <button id="now" title="Return to the patch bank"></button>
+  <div class="grow"></div>
+  <button id="mix">Routing &amp; mix</button>
+  <div class="views" role="group" aria-label="View">
+    <button id="focusMode" title="Focus view (Q)"><i></i>Focus</button>
+    <button id="quadMode" title="Quad view (Q)"><i></i>Quad</button>
+  </div>
+  <button class="plain" id="midi" title="MIDI transfer guide">MIDI offline</button>
+</header>
+<main>
+  <aside>
+    <div class="row"><h2>Patch bank</h2><button id="add">＋ New</button></div>
+    <nav id="bank" aria-label="Local patch bank"></nav>
+    <div class="row"><button id="load">Import</button><button id="copy">Save copy ＋</button></div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </aside>
+  <article>
+    <div class="row bar"><h2>Patch editor</h2><span id="saved" role="status"></span></div>
+    <div class="panel">
+      <div id="screens"></div>
+      <div class="lower">
+        <div class="row mono"><span>Module chain</span><span>Mono in → Stereo return</span></div>
+        <div id="chain"></div>
+        <div class="row actions">
+          <button id="reset" class="plain">↺ Reset patch</button>
+          <button id="remove" class="plain">Delete</button>
+          <div class="grow"></div>
+          <button id="export">Export JSON ↓</button>
+        </div>
+      </div>
+    </div>
+  </article>
+</main>
+<footer><span><b>Q</b> Switch view &nbsp; <b>1–4</b> Focus module</span><span>Drag a spoke · Shift for fine adjustment · Click a value to type</span></footer>
+<dialog aria-labelledby="modalName">
+  <div class="row"><h2 id="modalName"></h2><button id="close" aria-label="Close">×</button></div>
+  <div id="content"></div>
+</dialog>
+<script src="radar.js"></script>
+<script src="quad/model.js"></script>
+<script src="quad/panel.js"></script>
+<script src="quad/screen.js"></script>
+</body>
+</html>

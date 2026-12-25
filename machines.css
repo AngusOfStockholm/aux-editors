@@ -1,0 +1,30 @@
+/* Keep the processor selector in the same position in both editors. */
+.machines{display:flex;align-items:stretch;flex:none;padding:3px;background:#dedfd8;border-radius:8px;gap:2px}
+.machines :is(span,a){display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:0 12px;border-radius:6px;color:#444641;font-size:14px;font-weight:550;letter-spacing:-.02em;text-decoration:none}
+.machines [aria-current]{background:#222421;color:#fff}
+.machines [aria-current]::before{content:'';width:7px;height:7px;background:#ff692c;border-radius:50%}
+.machines a:hover{background:#f9f9f5;color:#191b19}
+.machines a:focus-visible{outline:2px solid #ba3c04;outline-offset:1px}
+@media(max-width:1180px){
+  header :is(.subtitle,.model){display:none}
+  .quad #now{max-width:15vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:1020px){
+  .quad #now{display:none}
+  header,.quad header{gap:10px}
+  .machines :is(span,a){padding:0 9px;font-size:13px}
+}
+@media(max-width:850px){
+  header,.quad header{height:auto;flex-wrap:wrap;padding-block:10px}
+  .machines{order:5;flex:1 0 100%}
+  .machines :is(span,a){flex:1}
+  header .brand{font-size:24px;gap:6px}
+  header .brand svg{width:30px}
+}
+@media(max-width:550px){
+  header,.quad header{gap:6px}
+  header #midi{width:auto;order:0}
+  header :is(.brand,h1){margin-right:auto}
+  header .grow{display:none}
+  header #midi{font-size:11px}
+}

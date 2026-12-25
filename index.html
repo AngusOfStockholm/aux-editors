@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AUX–70 · Synth multi-effects processor</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="machines.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="usb" viewBox="0 0 24 24"><path d="M12 19V3m-3 3 3-4 3 4m-3 10-6-4V9m6 5 6-4V7"/><circle cx="6" cy="8" r="1.3"/><circle cx="12" cy="20" r="2"/><rect x="17" y="5" width="2.5" height="2.5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5h7l3 3h9v3M2 19h17l3-8H6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M5 3v5m0 4v9m7-18v10m0 4v4m7-18v3m0 4v11M2 10h6m1 5h6m1-7h6"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 36" width="48" height="36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.6"><path d="M3 32V16a13 13 0 0 1 26 0v6a8 8 0 0 0 16 0V4"/><path d="M13 32V16a3 3 0 0 1 6 0v6a18 18 0 0 0 2.8 10"/></g><circle cx="37" cy="7" r="3.3" fill="#ff5618"/></svg>
+    AUX–70</div>
+  <nav class="machines" aria-label="Processor">
+    <span aria-current="page">CDR+</span>
+    <a href="quadraverb.html" title="Switch to Alesis QuadraVerb">QuadraVerb</a>
+  </nav>
+  <div class="subtitle">Synth multi-effects processor<br><span>ZOOM MS-70CDR+</span></div>
+  <div class="grow"></div>
+  <button class="plain" id="help">Setup guide</button>
+  <button class="dark" id="connect"><svg><use href="#usb"/></svg><span>Connect MIDI</span></button>
+</header>
+<main>
+  <aside>
+    <div class="section"><h2>Patch bank</h2><button id="new" class="small"><b>+</b> New patch</button></div>
+    <div id="bank"></div>
+    <div class="bankActions"><button id="import" class="plain"><svg><use href="#folder"/></svg>Open .zptc</button><button id="save" class="plain">Save copy <span>+</span></button></div>
+    <input id="files" type="file" accept=".zptc" multiple hidden>
+  </aside>
+  <article>
+    <div class="section"><h2>Patch editor</h2><button class="small" id="browse">Module library ↗</button><div class="grow"></div><button id="status" class="plain mono"><i></i><span>Offline</span></button></div>
+    <div class="machine">
+      <div class="screen">
+        <div class="display">
+          <div class="mono" id="category"></div>
+          <button id="rename" title="Edit patch details"><span></span><svg><use href="#pen"/></svg></button>
+          <button id="note" title="Edit description"><span></span><svg aria-hidden="true"><use href="#pen"/></svg></button>
+          <div class="wet mono"><svg><use href="#lock"/></svg>100% wet <span>·</span> Dry off</div>
+          <div class="detail">
+            <div id="switches"></div>
+            <p id="rawHint" hidden># = parameter index</p><p id="hint">Drag a point or click its spoke.<br>Hold Shift for fine adjustment.</p>
+          </div>
+        </div>
+        <section class="effectPanel" aria-labelledby="algorithm">
+          <h3 id="algorithm" aria-live="polite"><span id="moduleIcon"></span><span id="effectName"></span><span id="slotNumber" class="mono"></span></h3>
+          <div id="radar" role="group" aria-labelledby="algorithm" aria-describedby="hint"></div><div id="radarPages"></div>
+        </section>
+      </div>
+      <div class="chainHead">
+        <span class="mono">Module chain <span id="count"></span></span>
+        <div class="views" role="group" aria-label="Chain display direction">
+          <button id="pedalView" title="Input on the right, as on the MS-70CDR+">← Zoom</button>
+          <button id="forwardView" title="Input on the left">Left to right →</button>
+        </div>
+      </div>
+      <div id="chain"></div>
+      <div class="actions">
+        <button id="settings"><svg><use href="#sliders"/></svg>Module settings</button>
+        <button class="plain" id="reset" title="Reset patch"><svg><use href="#reset"/></svg><span>Reset</span></button>
+        <div class="grow"></div>
+        <button id="export"><svg><use href="#down"/></svg>Export</button>
+        <button id="send" class="orange">Send to Zoom<svg><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </article>
+</main>
+<footer>
+  <span class="mono">Aux routing</span>
+  <div class="flow">
+    <svg viewBox="0 0 32 24"><rect x="1" y="2" width="30" height="20" rx="2"/><path d="M7 3v18m6 0V3m6 0v18m6 0V3"/><path stroke-width="4" d="M7 2v12m6 0V2m12 0v12"/></svg>
+    Synth <i></i>
+    <svg><use href="#sliders"/></svg>Aux send <i></i>
+    <svg viewBox="0 0 24 26"><rect x="4" y="1" width="16" height="24" rx="2"/><path d="M7 6h10M7 10h10"/><circle cx="12" cy="18" r="3"/></svg>MS-70CDR+ <i></i>
+    <svg viewBox="0 0 32 24"><rect x="1" y="2" width="13" height="20" rx="1"/><circle cx="7.5" cy="15" r="3.4"/><path d="M6 7h3m14 0h3"/><rect x="18" y="2" width="13" height="20" rx="1"/><circle cx="24.5" cy="15" r="3.4"/></svg>Stereo return
+  </div>
+  <button class="plain" id="routing">Wiring <svg><use href="#arrow"/></svg></button>
+</footer>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="section"><h2 id="modalTitle"></h2><button class="plain close" aria-label="Close">×</button></div>
+  <div id="body"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<dialog id="library" aria-labelledby="libraryTitle">
+  <div class="fxHeader">
+    <div class="section"><h2 id="libraryTitle">Module library</h2><output id="fxTotal" class="mono"></output><div class="grow"></div><form method="dialog"><button class="plain close" aria-label="Close module library">×</button></form></div>
+    <div id="libraryHint"></div>
+    <div class="fxTools">
+      <input id="findEffect" type="search" aria-label="Search modules" placeholder="Search modules, sounds or gear" autocomplete="off" autofocus>
+      <select id="family" aria-label="Module family"><option value="">All families</option><option>Modulation</option><option>Delay</option><option>Reverb</option><option>Special</option><option>Filter &amp; EQ</option><option>Dynamics</option></select>
+      <select id="sortEffects" aria-label="Sort modules"><option value="picks">Synth picks</option><option value="stars">Top rated</option><option value="uses">Most used</option><option value="name">Name A–Z</option></select>
+    </div>
+    <div class="fxStrip"><div id="fxFilters"></div><button id="clearFx" class="plain">Clear</button></div>
+  </div>
+  <div id="results"></div>
+  <div class="fxFoot">Stereo marks a stereo mode or left/right movement. <span>Rate with the stars. Click your rating again to clear it. Uses count confirmed choices on this device.</span></div>
+</dialog>
+<script src="models.js"></script>
+<script src="glyphs.js"></script>
+<script src="guide.js"></script>
+<script src="catalog.js"></script>
+<script src="patches.js"></script>
+<script src="library.js"></script>
+<script src="midi.js"></script>
+<script src="radar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
