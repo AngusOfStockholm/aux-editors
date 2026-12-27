@@ -82,6 +82,8 @@ const Catalog=(()=>{
   }
   // Standalone starting points. Each ends in a documented stereo algorithm.
   const starters=[
+    {name:'Ping-Pong',focus:1,note:'One dry-off tap at 250 ms feeds the alternating echoes. Try a short mono pluck with both outputs connected.',
+      slots:[{key:'slap',values:[249,0,100,0,0,0,0]},{key:'PP_DLY_M',values:[946,2,36,80]}]},
     {name:'Glass Orchard',note:'Short reverse swells scatter into a soft stereo cloud. Try a sparse FM bell or a plucked wavetable.',
       slots:[{key:'reverse',values:[46,64,0,100,0]},{key:'PARTCL_C',values:[0,59,75,47,0,0]}]},
     {name:'Bent Silk',note:'A slow chorus feeds a moving filter. Stereo Chorus spreads the soft steps across the return.',

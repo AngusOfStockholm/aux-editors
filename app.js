@@ -118,9 +118,9 @@ function render(){
   $('#reset').title=original?'Restore factory patch':'Delete custom patch';
 }
 function save(){persist();render()}
-function addPatch(p){
+function addPatch(p,initialFocus=0){
   Aux.encode(p);
-  bank.push(clone(p)); selected=bank.length-1; focus=0; save();
+  bank.push(clone(p)); selected=bank.length-1; focus=initialFocus; save();
 }
 function field(param,v,update){
   const e=el(param.options?'select':'input');
@@ -206,14 +206,15 @@ function detailsDialog(mode,editNote=false){
       list.setAttribute('aria-pressed',!starter);
       choices.forEach((b,i)=>b.setAttribute('aria-pressed',starter===Aux.starters[i]));
     };
-    list=Library.choose(true,'church',custom);
+    const pickStarter=p=>{
+      starter=p;mark();
+      if(input.value==='New patch'||Aux.starters.some(x=>x.name===input.value))input.value=p.name;
+      if(!note.value||Aux.starters.some(x=>x.note===note.value)){note.value=p.note;checkNote()}
+    };
+    list=Library.choose(true,'church',custom,pickStarter);
     starts.append(el('div','mono','Start with one module'),list,el('div','mono','Or try a mono → stereo chain'));
     const choices=Aux.starters.map(p=>{
-      const b=button('',()=>{
-        starter=p;mark();
-        if(input.value==='New patch'||Aux.starters.some(x=>x.name===input.value))input.value=p.name;
-        if(!note.value||Aux.starters.some(x=>x.note===note.value)){note.value=p.note;checkNote()}
-      });
+      const b=button('',()=>pickStarter(p));
       b.append(el('strong','',p.name),el('small','',chainText(p.slots)));
       return b;
     });
@@ -245,7 +246,7 @@ function detailsDialog(mode,editNote=false){
     if(edit){Object.assign(item,details);save()}
     else {
       const slots=create?(starter?.slots || [defaultSlot(list.value)]):item.slots;
-      addPatch({...details,slots});
+      addPatch({...details,slots},starter?.focus);
       if(create)Library.record(slots.map(s=>s.key));
     }
     close();

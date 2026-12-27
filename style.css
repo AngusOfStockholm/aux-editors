@@ -192,8 +192,13 @@ dialog .row{margin-top:20px}
 #fxFilters button,#clearFx{font-size:13px;min-height:30px;padding:0 12px;border-radius:5px;box-shadow:none}
 #fxFilters button[aria-pressed=true]{color:white;background:#242522;border-color:#242522}
 #fxFilters button[aria-pressed=true]:before{content:'';background:var(--orange);height:6px;width:6px;border-radius:50%}
-#clearFx{color:#a6360c}
-#clearFx[hidden]{display:none}
+#libraryHint.firstSlot,#filterSummary{padding:7px 10px;background:#ffede1;border-left:3px solid var(--orange);color:#773008;font-size:13px;font-weight:550}
+#filterSummary:not([hidden]){display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;padding-block:4px}
+#filterStatus,.emptyResults{overflow-wrap:anywhere;min-width:0}
+#clearFx{color:#fff;background:var(--ink);border:none;white-space:nowrap}
+#clearFx:hover{background:#494b46}
+#library .fxTools select.active{background-color:#ffede1;border-color:#dc4d15;color:#792604}
+.slotBadge{color:#8e3009;background:#ffede1;padding:3px 5px;border-radius:4px}
 #results{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;padding:16px 22px 24px}
 .fxCard{position:relative;display:flex;flex-direction:column;justify-content:space-between;background:#fbfbf8;border:1px solid #cdcec7;border-radius:9px;box-shadow:0 2px 1px #23231d0a;--left:133px}
 .fxCard:has(.fxChoose:enabled:hover),.fxCard.inSlot{border-color:var(--orange)}

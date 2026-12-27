@@ -42,9 +42,14 @@ Choose **New patch** and select a chain. The editor fills in a name and a descri
 
 | Starter | Processing order from input to output | Try it with |
 | --- | --- | --- |
+| [Ping-Pong](presets/Ping-Pong.70cdrp.zptc) | Slap Back Delay → Ping-Pong Delay | A clean 250 ms tap followed by alternating stereo repeats |
 | [Glass Orchard](presets/Glass%20Orchard.70cdrp.zptc) | Reverse Reverb → Particle Reverb (Mono off) | Short FM bells with space between notes |
 | [Bent Silk](presets/Bent%20Silk.70cdrp.zptc) | Tri Chorus → Random Filter → Stereo Chorus | A sustained, bright mono wavetable patch |
 | [Pixel Ferry](presets/Pixel%20Ferry.70cdrp.zptc) | Lo-Fi Reverb → Ping-Pong Delay | A sparse, clocked sequence |
+
+For alternating echoes, choose **New patch → Ping-Pong → Create patch**. The editor opens on Ping-Pong Delay in slot 02. The first module provides a single tap with Dry off because Zoom’s P-P Delay has no separate dry control. With an existing wet first stage, use **Add module** and search for `pingpong`, `ping pong` or `P-P Delay`.
+
+The first-slot picker searches all 149 modules. Badges identify modules that need a later slot. The orange filter strip lists active filters and how many matches they hide. **Clear filters** keeps the search text.
 
 For a different chain, open **Module library**. Combine **Lush**, **Quirky** and **Stereo / pan** for five suggested finishes. A stereo badge indicates a stereo option or left/right motion. Some modes put the incoming signal on one side and the new voice on the other. New placements favor stereo options where defined. Later processing can collapse the image, so try a stereo module last and use both outputs. A stereo badge alone cannot guarantee width on every source or setting.
 
@@ -61,7 +66,7 @@ The heading above the radar identifies the selected module and its slot. Selecti
 - **New patch** starts with a choice of 18 modules with independent dry switches or dry levels. Slot 1 is enabled with DRY off. All further modules process that signal in series. A downstream MIX control can pass the previous module’s signal along with the new one. MIX alone is not evidence that the original synth signal has been removed.
 - **Add module** offers 148 selectable modules. Line Selector is shown for reference because its bypass routing is outside the serial editor. Drive Echo's DRY setting changes preamp coloration and cannot mute the original signal, so Drive Echo is available after slot 1. Click any slot to edit it. Click a spoke to jump to a value, or drag its point along that axis. Hold Shift while dragging for fine adjustment. Edit a number directly or use the arrow keys. Switches stay separate from the numeric axes. Models with one or two adjustable numbers use horizontal sliders. More than seven axes are split over two pages. A **#** marks a raw parameter index, including many tempo-linked delay times. Check the processor display for the exact subdivision or value. A raw index is not a time in milliseconds. **Module settings** changes the algorithm and lets you reorder or remove modules. A move that would lose the wet first stage is unavailable. Slap Back uses manual time, 1–300 ms.
 - The six-slot limit is structural. Available DSP varies by combination. Check the actual processor before using a new patch live.
-- Edits stay in the current browser's local storage when available. Moving the app, changing browsers or clearing site data can lose local patches. **Save copy** duplicates a patch locally. **Export** downloads a standalone .70cdrp.zptc. The [presets](presets/) folder contains the eight original patches and three stereo starters.
+- Edits stay in the current browser's local storage when available. Moving the app, changing browsers or clearing site data can lose local patches. **Save copy** duplicates a patch locally. **Export** downloads a standalone .70cdrp.zptc. The [presets](presets/) folder contains the eight original patches and four stereo starters.
 - **Open .zptc** inspects one or more files. **Rebuild** makes a new copy only for supported, fully enabled chains with an appropriate first stage. It turns dry switches off and dry levels down and rebuilds the settings at level 100, 120 BPM with default routing. It keeps the English description (TXE1) within the editor limit. Other metadata is not retained. Keep the source files.
 
 ## Hardware scope

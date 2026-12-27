@@ -27,11 +27,45 @@ const Library=(()=>{
     if(mode==='name')return alpha();
     return Aux.effects[a].order-Aux.effects[b].order;
   }
+  const compact=s=>s.toLowerCase().replace(/[\s_./‐‑–—-]+/g,'');
+  function searchNames(f){
+    return [f.title,f.alias,f.code].map(compact).join(' ');
+  }
   function searchText(f){
     const aliases=f.gear.startsWith('EH ')?'EHX Electro-Harmonix Electro Harmonix':'';
-    const compact=f.gear.replace(/[-/. ]/g,'');
+    const pingPong=f.params.some(p=>p.options?.includes('Ping-pong'))?'ping-pong pingpong':'';
     return [f.title,f.description,f.alias,f.code,f.group,Glyphs[f.code].name,
-      f.tags.includes('W')?'stereo':'',aliases,compact].join(' ').toLowerCase();
+      f.tags.includes('W')?'stereo':'',aliases,compact(f.gear),searchNames(f),pingPong].join(' ').toLowerCase();
+  }
+  function searchRank(f,query){
+    if(!query)return 0;
+    const term=compact(query);
+    if(term && [f.title,f.alias,f.code].some(name=>compact(name).startsWith(term)))return 0;
+    if(term && searchNames(f).includes(term))return 1;
+    const haystack=searchText(f);
+    return query.toLowerCase().split(/\s+/).every(w=>haystack.includes(w)||
+      (compact(w) && haystack.includes(compact(w))))?2:-1;
+  }
+  function starterFor(key){
+    return Aux.starters.find(p=>p.slots[p.focus]?.key===key);
+  }
+  const filtersById={L:'Lush',Q:'Quirky',W:'Stereo / pan',D:'Dry off',R:'Rated'};
+  // Search the entire catalog before applying any user filters. A slot limits
+  // placement, never discovery. Keep the matching names available for the hint.
+  function results(query,family,tags,{first=false,pickStarter,sort=order}={}){
+    const matches=[],hidden=[];
+    for(const [key,f] of Object.entries(Aux.effects)){
+      const rank=searchRank(f,query);
+      if(rank<0)continue;
+      const excluded=(family && f.group!==family) ||
+        [...tags].some(t=>t==='D'?f.dry<0:t==='R'?!score(key):!f.tags.includes(t));
+      const later=first && f.dry<0 && !(pickStarter && starterFor(key));
+      (excluded?hidden:matches).push({key,rank,later});
+    }
+    const byName=(a,b)=>a.rank-b.rank;
+    hidden.sort(byName);
+    matches.sort((a,b)=>(sort==='picks' && (byName(a,b)||a.later-b.later))||compare(sort,a.key,b.key));
+    return {matches:matches.map(m=>m.key),hidden:hidden.map(m=>m.key)};
   }
   function picture(f){
     const glyph=Glyphs[f.code];
@@ -52,27 +86,26 @@ const Library=(()=>{
     box.append(picture(fx),el('strong','',fx.title),el('span','mono','Change ↗'));
     return box;
   }
-  function choose(first,key,change){
-    const btn=button('',()=>open({first,current:btn.value,select:k=>{
+  function choose(first,key,change,pickStarter){
+    const btn=button('',()=>open({first,current:btn.value,pickStarter,select:k=>{
       btn.value=k;btn.replaceChildren(summary(k));change?.(k);
     }}),'pickModel');
     btn.value=key;btn.append(summary(key));
     return btn;
   }
-  function open({first=false,current,select,number}){
+  function open({first=false,current,select,number,pickStarter}){
     const dialog=$('#library'),list=$('#results'),search=$('#findEffect'),family=$('#family'),sort=$('#sortEffects');
     const tags=new Set();
     $('#libraryTitle').textContent=first?'First module':current?'Replace module':'Module library';
-    $('#libraryHint').textContent=first?'Slot 01 · Only modules with a dry switch or a separate dry level are shown.':
+    $('#libraryHint').classList.toggle('firstSlot',first);
+    $('#libraryHint').textContent=first?'Slot 01 must mute the dry signal. You can browse all modules. Use 02–06 for the others.':
       !select?'Six slots in use. Choose a slot to replace a module.':
       current?'Choose a module for this slot. Apply in Module settings to keep it.':
       'Add to slot '+num(number)+' · Modules run in series. Check available DSP on the processor.';
     search.value='';family.value='';sort.value=order;
-    const entries=Object.keys(Aux.effects).filter(k=>!first || Aux.effects[k].dry>=0);
     const filters=$('#fxFilters');
     filters.replaceChildren();
-    for(const [id,title] of [['L','Lush'],['Q','Quirky'],['W','Stereo / pan'],['D','Dry off'],['R','Rated']]){
-      if(first && id==='D')continue;
+    for(const [id,title] of Object.entries(filtersById)){
       const b=button(title,()=>{
         if(tags.has(id))tags.delete(id);else tags.add(id);
         b.setAttribute('aria-pressed',tags.has(id));draw();
@@ -81,26 +114,32 @@ const Library=(()=>{
       filters.append(b);
     }
     const clear=()=>{
-      search.value='';family.value='';tags.clear();
+      family.value='';tags.clear();
       for(const b of filters.children)b.setAttribute('aria-pressed',false);
       draw();search.focus();
     };
     $('#clearFx').onclick=clear;
     function card(key){
       const f=Aux.effects[key], item=el('div','fxCard'), detail=el('div','fxInfo');
-      const action=button('',()=>{dialog.close();select(key)},'fxChoose');
-      const blocked=f.reference || !select;
+      const later=first && f.dry<0 && !f.reference;
+      const starter=later && pickStarter && starterFor(key);
+      const action=button('',()=>{dialog.close();if(starter)pickStarter(starter);else select(key)},'fxChoose');
+      const blocked=f.reference || !select || (later && !starter);
       action.disabled=blocked;
-      action.setAttribute('aria-label',(current===key?'Keep ':current||first?'Choose ':blocked?'View ':'Add ')+f.title);
+      action.setAttribute('aria-label',(blocked?'View ':starter?'Start a wet chain with ':current===key?'Keep ':current||first?'Choose ':'Add ')+f.title);
       const badges=el('div','badges mono');
       badges.append(el('span','',f.group));
       if(f.dry>=0)badges.append(el('span','dryBadge','Dry off'));
+      if(later)badges.append(el('span','slotBadge',starter?'2-module starter':'Slots 02–06 only'));
       if(f.tags.includes('W'))badges.append(el('span','wideBadge','Stereo'));
       if(f.reference)badges.append(el('span','','Routing only'));
       const heading=el('div','fxTop'), name=el('strong','',f.title);
       heading.append(name,el('span',current===key?'now':'plus',blocked?'':current===key?'✓':first||current?'↗':'+'));
       const [tip,gearLine]=f.description.split('\n');
       const description=el('span','tip',tip);
+      if(later)description.append(el('span','gearNote',starter?
+        'Use this chain with '+Aux.effects[starter.slots[0].key].title+' first (Dry off).':
+        'No dry switch or level. Choose a dry-off module first, then use Add module.'));
       if(gearLine)description.append(el('span','gearNote',gearLine));
       description.id='tip-'+f.code;
       action.setAttribute('aria-describedby',description.id);
@@ -141,19 +180,20 @@ const Library=(()=>{
       return item;
     }
     function draw(reset=true){
-      const words=search.value.toLowerCase().trim().split(/\s+/);
-      const matches=entries.filter(key=>{
-        const f=Aux.effects[key];
-        if(family.value && f.group!==family.value)return false;
-        for(const t of tags)if(t==='D'?f.dry<0:t==='R'?!score(key):!f.tags.includes(t))return false;
-        const haystack=searchText(f);
-        return words.every(w=>haystack.includes(w));
-      }).sort((a,b)=>compare(order,a,b));
-      $('#fxTotal').textContent=matches.length+' / '+entries.length;
-      $('#clearFx').hidden=!search.value&&!family.value&&!tags.size;
+      const query=search.value.trim();
+      const {matches,hidden}=results(query,family.value,tags,{first,pickStarter});
+      $('#fxTotal').textContent=matches.length+' / '+Object.keys(Aux.effects).length;
+      const active=[family.value,...[...tags].map(t=>filtersById[t])].filter(Boolean);
+      const summary=$('#filterSummary');
+      summary.hidden=!active.length;
+      family.classList.toggle('active',!!family.value);
+      const count=hidden.length;
+      const example=query && count?' · '+Aux.effects[hidden[0]].title+(count>1?' + '+(count-1)+' more':''):'';
+      $('#filterStatus').textContent=active.join(' + ')+' · '+count+' hidden'+example;
       if(!matches.length){
-        const empty=el('div','emptyResults','No modules match these filters.');
-        empty.append(button('Clear filters',clear));list.replaceChildren(empty);
+        const empty=el('div','emptyResults',count?'Filters hide all matches. Clear filters to keep your search.':'No modules match “'+query+'”.');
+        if(!count)empty.append(button('Clear search',()=>{search.value='';draw();search.focus()}));
+        list.replaceChildren(empty);
       }else list.replaceChildren(...matches.map(card));
       if(reset)list.scrollTop=0;
     }
@@ -162,6 +202,6 @@ const Library=(()=>{
     draw();dialog.showModal();search.focus();
     if(current)list.querySelector('.inSlot')?.scrollIntoView({block:'nearest'});
   }
-  return {picture,choose,open,record,rate,compare,searchText};
+  return {picture,choose,open,record,rate,compare,searchText,results,starterFor};
 })();
 if(typeof module!=='undefined')module.exports=Library;
