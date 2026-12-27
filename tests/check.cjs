@@ -78,6 +78,28 @@ for(const p of Aux.starters){
 const saved={};
 global.localStorage={getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v};
 const lib=require('../library.js');
+const ping='PP_DLY_M';
+for(const query of ['ping','pong','pingpong','Ping Pong Delay','PING-PONG','P‑P Delay','pp delay']){
+  for(const first of [true,false]){
+    const all=lib.results(query,'',new Set(),{first});
+    assert.equal(all.matches[0],ping,query);
+    assert(all.matches.includes('FLTERPPD')||query.toLowerCase().includes('p delay'));
+    assert.equal(all.hidden.length,0);
+    for(const [family,tags] of [['Reverb',[]],['',['D']],['',['L','W']],['',['R']]]){
+      const {matches,hidden}=lib.results(query,family,new Set(tags),{first});
+      assert.equal(hidden[0],ping);
+      assert(!matches.includes(ping));
+      assert.equal(matches.length+hidden.length,all.matches.length);
+    }
+  }
+}
+assert.equal(lib.results('','',new Set(),{first:true}).matches.length,149);
+const pair=lib.starterFor(ping);
+assert.equal(pair.slots[pair.focus].key,ping);
+assert.equal(pair.slots[0].key,'slap');
+assert.equal(pair.slots[0].values[Aux.effects.slap.dry],0);
+assert.throws(()=>Aux.check([pair.slots[1]]));
+console.log('Ping-pong search, filter visibility and wet starter checked.');
 for(const fx of Object.values(byCode)){
   if(fx.gear)assert(lib.searchText(fx).includes(fx.gear.toLowerCase()),fx.code);
 }
