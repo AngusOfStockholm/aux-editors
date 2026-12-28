@@ -56,7 +56,7 @@ const Catalog=(()=>{
     GEMINOS:{Mode:4},DUOTREM:{Link:2},DUOPHA1U:{Link:2},PARTCL_C:{Mono:0},
     DUADLY_C:{Depth:61},FLTERPPD:{Depth:14},TremRv:{Depth:145}
   };
-  function populate(effects){
+  function populate(effects,direct=false){
     const original=new Map(Object.entries(effects).map(([key,f])=>[f.id,key]));
     const order=Object.keys(guide);
     for(const [code,id,alias,table] of models){
@@ -65,7 +65,24 @@ const Catalog=(()=>{
       const key=original.get(id) || code;
       const fx=effects[key]??={id,title,params:table.map(row=>parameter(code,family,row)),defaults:table.map(r=>r[2])};
       Object.assign(fx,{code,alias,page,tags,description,gear,group:groups[family],order:order.indexOf(code),
-        reference:code==='LINESEL'});
+        reference:!direct && code==='LINESEL'});
+      if(direct){
+        // Keep each model's stored parameter indices, including its dry path,
+        // stereo mode and wet/dry defaults. The AUX profile customizes these below.
+        fx.defaults=table.map(row=>row[2]);
+        fx.dry=-1;
+        if(code==='LINESEL')fx.description='Place before a group of modules. Switch it off to route the input around the rest of the chain.';
+        if(code==='SLPBKD_C'){
+          fx.params[0]={label:'Time',max:300,offset:1,unit:'ms'};
+          fx.params[3]={label:'Subdivision',max:2,offset:0,options:['Quarter','Dotted 8th','P-P']};
+        }
+        table.forEach(([tag,max],i)=>{
+          if(tag.toLowerCase()!=='dry'||code==='DRV_ECO')return;
+          fx.params[i]=max===1?{label:'Dry',max,offset:0,options:['Off','On']}:
+            {label:'Dry level',max,offset:0};
+        });
+        continue;
+      }
       if(tags.includes('W') && !original.has(id)){
         const modes={Output:1,OUTPUT:1,'P-P':1,...stereoDefaults[code]};
         table.forEach(([tag],i)=>{if(Object.hasOwn(modes,tag))fx.defaults[i]=modes[tag]});

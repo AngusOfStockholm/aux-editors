@@ -33,7 +33,7 @@ const Pedal = (() => {
   }
   function matches(p,slots) {
     return !p.missing && p.slots.length===slots.length &&
-      p.slots.every((s,i)=>s.enabled && s.fx===Aux.effects[slots[i].key]);
+      p.slots.every((s,i)=>s.enabled===(slots[i].enabled!==false) && s.fx===Aux.effects[slots[i].key]);
   }
   // Zoom Explorer sendCurrentPatchData uses command 28 with padded, packed
   // PTCF bytes. The 64 12 header and CRC belong to the incoming dump only.
@@ -57,7 +57,7 @@ const Pedal = (() => {
   }
   function verify(result,slots) {
     if(result.missing)throw Error('The processor reports a missing or unavailable module. Check its DSP limit.');
-    if(!matches(result,slots)) throw Error('Readback did not match the enabled module chain.');
+    if(!matches(result,slots)) throw Error('Readback did not match the module chain or bypass states.');
     slots.forEach((s,i)=>s.values.forEach((value,j)=>{
       const got=result.slots[i].values[j];
       if(got!==value) throw Error('Readback mismatch in slot '+(i+1)+' for '+Aux.effects[s.key].params[j].label+
@@ -153,6 +153,7 @@ const Pedal = (() => {
         const result=await this.read();
         if(result.name===target.name.trim()){
           verify(result,target.slots);
+          if(Aux.direct && result.tempo!==(target.tempo??120))throw Error('Patch sent. Check the tempo on the Zoom.');
           return result;
         }
         if(wait===650) throw Error('Expected “'+target.name+'” but the processor returned “'+result.name+'”. Check the active patch and rear USB connection.');
@@ -186,7 +187,7 @@ const Pedal = (() => {
         verify(result,slots);
         return result;
       } catch(e) {
-        throw Error(e.message+' Some edits may have applied. Check the processor with the return muted.');
+        throw Error(e.message+' Some edits may have applied. Check the processor.');
       } finally { if(this.output?.state==='connected') this.output.send(msg(0x51)); }
     }
   }

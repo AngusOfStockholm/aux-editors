@@ -310,3 +310,31 @@ svg.moduleGlyph{display:block;width:102px;height:auto;aspect-ratio:1;flex:none;c
 @media(max-width:580px){
   .moduleFooter .row{gap:4px}
 }
+
+/* The Zoom editors share their faceplate. Blue identifies the direct signal path. */
+html:not([data-editor=lead]) .leadOnly,[data-editor=lead] .auxOnly{display:none!important}
+[data-editor=lead]{--ice:#87d4ff;--cyan:#60befa}
+[data-editor=lead] .machines [aria-current]::before{background:var(--cyan)}
+[data-editor=lead] .screen{background:#161c20}
+[data-editor=lead] .bank.selected{background:#89d4ff;border-color:#76bbe3}
+[data-editor=lead] .bank.selected :is(small,.num){color:#163d55}
+[data-editor=lead] :is(#category,#slotNumber,#rawHint,.slot.selected .mono,.axis div,.linear input[type=number]),.directStrip{color:var(--ice)}
+[data-editor=lead] #slotNumber{border-color:#417799}
+[data-editor=lead] .shape{fill:#51bfff38;stroke:var(--cyan)}
+[data-editor=lead] .handle{fill:var(--ice)}
+[data-editor=lead] .handle.active{stroke:var(--ice);fill:white}
+[data-editor=lead] .axis:is(.active,:hover,:focus-within) div{background:var(--ice);color:#161c20}
+[data-editor=lead] .linear input[type=range]{accent-color:var(--ice)}
+[data-editor=lead] .slot.off{border-style:dashed}
+[data-editor=lead] .slot.off:not(.selected){color:#656864;background:transparent}
+.directStrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;justify-content:space-between}
+#bypass{min-height:30px;font-size:13px;border:1px solid #576069;background:#222c33;color:white;padding:0 10px;box-shadow:none}
+#bypass:before{content:'';border-radius:50%;width:7px;height:7px;background:#a5afb4}
+#bypass[aria-pressed=true]:before{background:var(--ice)}
+#bypass:hover{border-color:var(--ice)}
+#bypass[hidden]{display:none}
+#tempo{width:62px;padding:5px;border:1px solid #576069;border-radius:5px;background:#222c33;color:var(--ice);font:600 14px var(--mono)}
+#radar.tap{display:grid;place-items:center}
+#radar.tap button{display:grid;align-content:center;justify-items:center;border:2px solid var(--ice);border-radius:50%;width:68%;aspect-ratio:1;background:#213747;color:var(--ice)}
+#radar.tap button:active{color:#161c20;background:var(--ice)}
+#radar.tap strong{font:600 16cqw/1 var(--mono);letter-spacing:-.08em}

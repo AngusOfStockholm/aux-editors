@@ -7,7 +7,13 @@ function button(text,action,cls='') {
   const b=el('button',cls,text); b.type='button'; b.onclick=action; return b;
 }
 const num=n=>String(n).padStart(2,'0');
-const clone=p=>({name:p.name,note:p.note??'',slots:p.slots.map(({key,values})=>({key,values:[...values]}))});
+const direct=Aux.direct;
+const profile=direct?'lead70':'aux70';
+const activeLink=$(direct?'.machines a[href*="mode=lead"]':'.machines [aria-current]');
+$('.machines [aria-current]').removeAttribute('aria-current');
+activeLink.setAttribute('aria-current','page');
+activeLink.removeAttribute('href');
+const clone=p=>({name:p.name,note:p.note??'',slots:structuredClone(p.slots),...(direct?{tempo:p.tempo??120}:{})});
 const title=s=>Aux.effects[s.key].title;
 const defaultSlot=key=>({key, values:[...Aux.effects[key].defaults]});
 const factory=Aux.bank.map(clone), bank=factory.map(clone);
@@ -18,7 +24,7 @@ function toast(text){
   $('#toast').textContent=text; $('#toast').hidden=false;
   timer=setTimeout(()=>$('#toast').hidden=true,3600);
 }
-const storage='aux70-bank-v1';
+const storage=profile+'-bank-v1';
 try {
   const items=JSON.parse(localStorage.getItem(storage));
   if(Array.isArray(items) && items.length>=factory.length) {
@@ -32,14 +38,14 @@ try {
 } catch {}
 // The open patch belongs to this tab. The saved bank remains shared across tabs.
 try {
-  const state=JSON.parse(sessionStorage.getItem('aux70-view'));
+  const state=JSON.parse(sessionStorage.getItem(profile+'-view'));
   if(Number.isInteger(state?.selected)&&bank[state.selected]){
     selected=state.selected;
     if(Number.isInteger(state.focus)&&patch().slots[state.focus])focus=state.focus;
   }
 } catch {}
 window.addEventListener('pagehide',()=>{
-  try {sessionStorage.setItem('aux70-view',JSON.stringify({selected,focus}))} catch {}
+  try {sessionStorage.setItem(profile+'-view',JSON.stringify({selected,focus}))} catch {}
 });
 function persist(){
   try {localStorage.setItem(storage,JSON.stringify(bank));$('#saved').textContent='Saved locally'}
@@ -98,6 +104,7 @@ function renderChain(){
     const b=button('',()=>{focus=i;render()},'slot'+(i===focus?' selected':''));
     b.setAttribute('aria-pressed',i===focus);
     b.append(el('span','mono',num(i+1)),title(s));
+    if(s.enabled===false){b.classList.add('off');b.append(el('span','mono','Off'))}
     arrow();chain.append(b);
   });
   arrow();chain.append(el('span','mono end','OUT'));
@@ -108,7 +115,7 @@ function render(){
   $('#now').textContent=patch().name;
   renderBank();
   const p=patch(), original=Aux.bank[selected];
-  $('#category').textContent='P. '+num(selected+1)+'   /   '+(original?.voice || 'Custom');
+  $('#category').textContent='P. '+num(selected+1)+'   /   '+(direct?'Direct · ':'')+(original?.voice || 'Custom');
   $('#rename span').textContent=p.name;
   $('#note span').textContent=p.note || 'Add description';
   $('#note').classList.toggle('empty',!p.note);
@@ -135,35 +142,94 @@ function field(param,v,update){
   e.onchange=()=>{v=e.value===''?v:Math.max(0,Math.min(param.max,Math.round(Number(e.value))-param.offset));e.value=v+param.offset;update(v)};
   return e;
 }
+const manualSlap=new WeakMap();
+function parametersFor(s){
+  const params=Aux.effects[s.key].params;
+  if(!direct||s.key!=='slap')return params;
+  // Time index 300 is Sync. Its subdivision is stored separately.
+  return params.map((p,i)=>i===0?(s.values[0]===300?{...p,options:[]}: {...p,max:299}):p);
+}
+function slapMode(s,refresh){
+  const label=el('label','switch','Timing');
+  label.append(field({label:'Timing',offset:0,max:1,options:['Milliseconds','Sync']},+(s.values[0]===300),sync=>{
+    if(sync)manualSlap.set(s,s.values[0]);
+    s.values[0]=sync?300:manualSlap.get(s)??Aux.effects.slap.defaults[0];
+    refresh();
+  }));
+  return label;
+}
 function renderControls(){
   const s=slot(), effect=fx();
+  const params=parametersFor(s);
   $('#slotNumber').textContent='FX '+num(focus+1);
   $('#moduleIcon').replaceChildren(Library.picture(effect));
   $('#effectName').textContent=effect.title;
   const switches=$('#switches');
   switches.replaceChildren();
+  const root=$('#radar'), axes=Radar.axesFor(params);
+  const pages=$('#radarPages');pages.replaceChildren();
+  root.classList.toggle('paged',axes.length>7);
+  $('#hint').hidden=axes.length<3;
+  $('#rawHint').hidden=!params.some(p=>p.raw);
   function update(i,value){
     s.values[i]=value;
     persist();
   }
-  effect.params.forEach((p,i)=>{
-    if(!p.options || i===effect.dry || (s.key==='slap' && i===3))return;
+  if(direct){
+    const tempo=$('#tempo');
+    tempo.value=patch().tempo;
+    tempo.onchange=()=>{
+      if(tempo.value)patch().tempo=Math.max(40,Math.min(250,Math.round(Number(tempo.value))));
+      tempo.value=patch().tempo;
+      persist();
+      if(s.key==='BPM')renderControls();
+    };
+    $('#bypass').hidden=s.key==='BPM';
+    root.classList.toggle('tap',s.key==='BPM');
+    if(s.key==='BPM'){
+      root.classList.remove('linear');
+      let taps=[];
+      const bpm=el('strong','',patch().tempo);
+      const tap=button('',()=>{
+        const now=performance.now(),delta=now-taps.at(-1);
+        if(delta>1600)taps=[];
+        if(delta<200)return;
+        taps.push(now);
+        if(taps.length>5)taps.shift();
+        if(taps.length<2){bpm.textContent='···';return}
+        const value=Math.round(60000*(taps.length-1)/(now-taps[0]));
+        patch().tempo=Math.max(40,Math.min(250,value));
+        bpm.textContent=tempo.value=patch().tempo;
+        persist();
+      });
+      tap.append(bpm,el('span','mono','Tap tempo · BPM'));
+      root.replaceChildren(tap);
+      switches.append(el('p','','Tap twice or more. Synced modules follow this patch tempo.'));
+      return;
+    }
+    const on=s.enabled!==false;
+    $('#bypass').textContent=on?'Module on':'Module off';
+    $('#bypass').setAttribute('aria-pressed',on);
+    $('#bypass').setAttribute('aria-label',effect.title+' enabled');
+    $('#bypass').onclick=()=>{
+      if(on)s.enabled=false;else delete s.enabled;
+      save();
+    };
+    if(s.key==='slap')switches.append(slapMode(s,()=>{persist();renderControls()}));
+  }
+  params.forEach((p,i)=>{
+    if(!p.options?.length || i===effect.dry || (s.key==='slap' && i===3 && s.values[0]!==300))return;
     const label=el('label','switch',p.label);
     label.append(field(p,s.values[i],v=>update(i,v)));
     switches.append(label);
   });
-  const root=$('#radar'), axes=Radar.axesFor(effect.params);
-  $('#hint').hidden=axes.length<3;
-  $('#rawHint').hidden=!effect.params.some(p=>p.raw);
-  const pages=$('#radarPages');pages.replaceChildren();
-  root.classList.toggle('paged',axes.length>7);
-  if(axes.length<=7)Radar.mount(root,effect.params,s.values,update);
+  if(axes.length<=7)Radar.mount(root,params,s.values,update);
   else{
     // Keep the actual parameter indices when paging through a large model.
     const split=Math.ceil(axes.length/2);
     function page(n){
       const ids=axes.slice(n*split,(n+1)*split).map(a=>a.index);
-      Radar.mount(root,ids.map(i=>effect.params[i]),ids.map(i=>s.values[i]),(i,v)=>update(ids[i],v));
+      Radar.mount(root,ids.map(i=>params[i]),ids.map(i=>s.values[i]),(i,v)=>update(ids[i],v));
       [...pages.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
     }
     pages.append(button('1–'+split,()=>page(0)),button((split+1)+'–'+axes.length,()=>page(1)));
@@ -246,7 +312,7 @@ function detailsDialog(mode,editNote=false){
     if(edit){Object.assign(item,details);save()}
     else {
       const slots=create?(starter?.slots || [defaultSlot(list.value)]):item.slots;
-      addPatch({...details,slots},starter?.focus);
+      addPatch({...details,slots,...(direct?{tempo:item.tempo}:{})},starter?.focus);
       if(create)Library.record(slots.map(s=>s.key));
     }
     close();
@@ -258,7 +324,19 @@ function detailsDialog(mode,editNote=false){
   if(editNote)note.focus();
   else {input.focus();input.select()}
 }
-$('#new').onclick=()=>detailsDialog('New patch');
+$('#new').onclick=()=>{
+  if(!direct)return detailsDialog('New patch');
+  Library.open({newPatch:true,select:key=>{
+    const title=Aux.effects[key].title;
+    let name=title.slice(0,28);
+    for(let i=2;bank.some(p=>p.name===name);i++){
+      const suffix=' '+i;
+      name=title.slice(0,28-suffix.length)+suffix;
+    }
+    addPatch({name,note:'',slots:[defaultSlot(key)]});
+    Library.record([key]);
+  }});
+};
 $('#rename').onclick=()=>detailsDialog('Edit patch');
 $('#note').onclick=()=>detailsDialog('Edit patch',true);
 $('#save').onclick=()=>detailsDialog('Save copy');
@@ -274,7 +352,7 @@ $('#reset').onclick=()=>{
 };
 function addEffect(){
   const number=patch().slots.length+1;
-  Library.open({number,select:number>6?null:key=>{
+  Library.open({number,hasTempo:patch().slots.some(s=>s.key==='BPM'),select:number>6?null:key=>{
     focus=patch().slots.push(defaultSlot(key))-1;
     save();Library.record([key]);
   }});
@@ -284,10 +362,10 @@ $('#settings').onclick=()=>{
   const draft=clone(patch()), slots=draft.slots;
   show('Module settings · '+num(focus+1));
   const original=slot().key;
-  const select=Library.choose(!focus,original,key=>{
+  const select=Library.choose(!direct&&!focus,original,key=>{
     if(slots[focus].key===key)return;
     slots[focus]=key===original?clone(patch()).slots[focus]:defaultSlot(key);fields();
-  });
+  },null,slots.some((s,i)=>i!==focus&&s.key==='BPM'));
   body.append(select);
   const controls=el('div');body.append(controls);
   const position=el('select');
@@ -300,16 +378,17 @@ $('#settings').onclick=()=>{
   function fields(){
     const s=slots[focus], f=Aux.effects[s.key];
     controls.replaceChildren();
-    f.params.forEach((p,i)=>{
+    if(direct && s.key==='slap')controls.append(slapMode(s,fields));
+    parametersFor(s).forEach((p,i)=>{
       const l=el('label','',p.label+(p.unit?' ('+p.unit+')':''));
       if(i===f.dry) l.append(el('strong','mono','Off · locked'));
-      else if(s.key==='slap' && i===3) return; // manual time mode
+      else if(s.key==='slap' && (i===3 && s.values[0]!==300 || i===0 && s.values[0]===300))return;
       else l.append(field(p,s.values[i],v=>s.values[i]=v));
       controls.append(l);
     });
     position.replaceChildren();
     slots.forEach((_,i)=>{
-      if((!i && f.dry<0) || (i && !focus && Aux.effects[slots[1].key].dry<0))return;
+      if(!direct && ((!i && f.dry<0) || (i && !focus && Aux.effects[slots[1].key].dry<0)))return;
       position.add(new Option(num(i+1),i));
     });
     position.value=focus;
@@ -343,7 +422,9 @@ $('#import').onclick=()=>$('#files').click();
 $('#files').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';
   if(!files.length)return;
-  show('Check patch files','<p>Rebuild makes a local copy with DRY off, standard serial routing, level 100 and 120 BPM. Only enabled modules in this library can be rebuilt. Original files stay untouched.</p>');
+  show('Check patch files',direct?
+    '<p>Rebuild copies the modules, settings, bypass states and tempo into LEAD–70 with standard serial routing and level 100. Original files stay untouched.</p>':
+    '<p>Rebuild makes a local copy with DRY off, standard serial routing, level 100 and 120 BPM. Only enabled modules in this library can be rebuilt. Original files stay untouched.</p>');
   const list=el('div');body.append(list);
   for(const file of files) {
     const line=el('div','file'), desc=el('div','grow',file.name);
@@ -360,6 +441,17 @@ $('#files').onchange=async e=>{
   }
 };
 $('#help').onclick=$('#routing').onclick=()=>{
+  if(direct)return show('LEAD–70 · Direct input',`
+    <ol>
+      <li>Connect your instrument to L/MONO, or use L and R for stereo. Connect the outputs to your mixer or interface.</li>
+      <li>Choose New patch and pick any module. Click its patch name to rename it. Click Add module to build a chain of up to six. Slot 01 receives the instrument first.</li>
+      <li>Drag the radar points or type a value. Each module has its own mix controls. A # marks a raw parameter index. Module on/off toggles bypass in your draft.</li>
+      <li>Set the patch tempo from 40 to 250 BPM. Add Tap Tempo if you want to tap it with the footswitch. This uses one slot.</li>
+      <li>Module settings lets you change, move or remove the selected module. Check DSP availability on the processor.</li>
+      <li>Edits save in this browser’s LEAD–70 bank. Save copy duplicates a patch. Export downloads a .zptc file. Config can rebuild the current Zoom sound locally.</li>
+      <li>Choose a memory on the CDR+, then click Send patch and Confirm. The editor checks the current sound by reading it back. With AUTO SAVE off, use MENU → SAVE PATCH on the Zoom before changing memories.</li>
+    </ol>
+    <a href="https://zoomcorp.com/manuals/ms-70cdrplus-en/" target="_blank" rel="noopener">Zoom manual ↗</a>`);
   show('Using a mixer aux send',`
     <ol>
       <li>Keep the synth on its normal mixer channel. Start with the send and return down. Connect a post-fader aux send to the processor’s L/MONO input.</li>
@@ -409,6 +501,7 @@ function zoomPlan(target,previous,parameters=false){
       return target.name+' · Parameters verified';
     }
     const result=await pedal.upload(target,previous);
+    if(direct && result.note===target.note)return target.name+' · Verified on CDR+. AUTO SAVE off? Use SAVE PATCH on the Zoom.';
     return target.name+' · '+(result.note===target.note?'Verified on CDR+':'Sound verified · description differs');
   }};
 }
@@ -432,7 +525,7 @@ async function device(){
     let next;
     try{next=Aux.fromFile(previous)}catch{}
     if(next)row(button('Rebuild locally',()=>{addPatch(next);close()},'dark'));
-    if(Pedal.matches(previous,patch().slots)){
+    if(Pedal.matches(previous,patch().slots) && (!direct || previous.tempo===patch().tempo)){
       row(button('Parameters only',()=>{
         close();
         $('#send').focus();

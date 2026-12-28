@@ -1,16 +1,29 @@
-# AUX editors · CDR+ and QuadraVerb
+# AUX–70, LEAD–70 and QuadraVerb
 
-[Open CDR+](https://angusofstockholm.github.io/aux-editors/) · [Open QuadraVerb](https://angusofstockholm.github.io/aux-editors/quadraverb.html)
+[AUX–70 · mixer send](https://angusofstockholm.github.io/aux-editors/) · [LEAD–70 · direct input](https://angusofstockholm.github.io/aux-editors/index.html?mode=lead) · [Open QuadraVerb](https://angusofstockholm.github.io/aux-editors/quadraverb.html)
 
-Use the header to switch processors. The editors run entirely in your browser. The Zoom editor can communicate with an MS-70CDR+ over Web MIDI in a compatible browser such as desktop Chrome. The QuadraVerb Plus editor drafts offline and can send one QuadMode patch at a time to the edit buffer via Web MIDI. Switching editors leaves the hardware alone. Both editors connect on demand.
+Use the header to switch editors. The editors run entirely in your browser. Both Zoom editors can communicate with an MS-70CDR+ over Web MIDI in a compatible browser such as desktop Chrome. The QuadraVerb Plus editor drafts offline and can send one QuadMode patch at a time to the edit buffer via Web MIDI. Switching editors leaves the hardware alone. All three editors connect on demand.
 
 ## Send a patch
 
-In either editor, click **Send patch** in the top right. Check the patch and destination, then click **Confirm** on the same button. Escape or a click elsewhere cancels the preview. Editing a sound stays local until you send it.
+In any editor, click **Send patch** in the top right. Check the patch and destination, then click **Confirm** on the same button. Escape or a click elsewhere cancels the preview. Editing a sound stays local until you send it.
 
 **Config** sits beside Send patch. Use it to inspect the connected Zoom or select the MIDI output feeding the QuadraVerb. Chrome may ask for MIDI and SysEx permission. The Zoom reads the sound back after a transfer. For a one-way QuadraVerb connection, the editor reports the output used and you can check the name on the rack.
 
 Each browser keeps its own patches, ratings and settings. Opening the hosted site starts a separate library from the downloaded version. To move a sound between computers, export it and open the file in the corresponding editor. Use **Export** and **Open .zptc** for CDR+, or **Export JSON** and **Import** for QuadraVerb.
+
+## LEAD–70
+
+Open [LEAD–70](index.html?mode=lead) or choose it in the header. Plug the instrument into L/MONO or both stereo inputs, then route the outputs to a mixer or audio interface. Blue identifies the direct-input editor.
+
+- **New patch** opens the complete library. Pick a module to create a named draft immediately. Click the patch name or description to change it. **Add module** extends the chain up to six slots, subject to the processor’s DSP limit.
+- Any of the 149 effects can start a patch, including Line Selector. One-module Ping-Pong Delay is the first starter. New modules use their native defaults. Mix, Balance, wet and dry levels, Dry switches and output choices are editable wherever the model supplies them.
+- **Module on/off** toggles the selected module in the draft. Line Selector routes around the remaining chain when off. **Module settings** changes the algorithm, position or individual values and can remove a module.
+- Use the BPM field for patch tempo. Zoom’s built-in **Tap Tempo** utility takes one slot for footswitch tapping. You can also tap the circle in the editor. Each patch can have one BPM module. See the [Zoom manual](https://zoomcorp.com/manuals/ms-70cdrplus-en/) and [BPM module ID notes](https://github.com/thammer/stomphacks/blob/main/docs/effect-ids.md).
+- Changes save automatically in a separate local bank. **Save copy** duplicates a patch. The two Zoom editors share ratings, usage counts and the chain display direction. **Export** downloads a .zptc file. **Open .zptc → Rebuild** or **Config → Rebuild locally** copies supported modules, values, bypass states, tempo and description with standard serial routing and level 100. Use **Export original** to keep an unmodified backup.
+- To play the patch, select the destination on the CDR+ and use **Send patch → Confirm**. Readback checks the active edit buffer. With AUTO SAVE off, use **MENU → SAVE PATCH** on the unit to store the sound before switching memories. Sending does not change global settings.
+
+The eight direct-input starters have file and simulation checks only. Run `node tests/lead.cjs` to test native defaults, ranges, bypass, tempo, patch files and simulated MIDI. The AUX–70 instructions below apply to the mixer-send editor.
 
 ## AUX–Q
 

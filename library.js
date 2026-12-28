@@ -34,7 +34,7 @@ const Library=(()=>{
   function searchText(f){
     const aliases=f.gear.startsWith('EH ')?'EHX Electro-Harmonix Electro Harmonix':'';
     const pingPong=f.params.some(p=>p.options?.includes('Ping-pong'))?'ping-pong pingpong':'';
-    return [f.title,f.description,f.alias,f.code,f.group,Glyphs[f.code].name,
+    return [f.title,f.description,f.alias,f.code,f.group,(f.glyph||Glyphs[f.code]).name,
       f.tags.includes('W')?'stereo':'',aliases,compact(f.gear),searchNames(f),pingPong].join(' ').toLowerCase();
   }
   function searchRank(f,query){
@@ -49,7 +49,7 @@ const Library=(()=>{
   function starterFor(key){
     return Aux.starters.find(p=>p.slots[p.focus]?.key===key);
   }
-  const filtersById={L:'Lush',Q:'Quirky',W:'Stereo / pan',D:'Dry off',R:'Rated'};
+  const filtersById={L:'Lush',Q:'Quirky',W:'Stereo / pan',...(!Aux.direct?{D:'Dry off'}:{}),R:'Rated'};
   // Search the entire catalog before applying any user filters. A slot limits
   // placement, never discovery. Keep the matching names available for the hint.
   function results(query,family,tags,{first=false,pickStarter,sort=order}={}){
@@ -68,7 +68,7 @@ const Library=(()=>{
     return {matches:matches.map(m=>m.key),hidden:hidden.map(m=>m.key)};
   }
   function picture(f){
-    const glyph=Glyphs[f.code];
+    const glyph=f.glyph||Glyphs[f.code];
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('class','moduleGlyph');
     svg.setAttribute('viewBox','0 0 48 48');
@@ -86,19 +86,21 @@ const Library=(()=>{
     box.append(picture(fx),el('strong','',fx.title),el('span','mono','Change ↗'));
     return box;
   }
-  function choose(first,key,change,pickStarter){
-    const btn=button('',()=>open({first,current:btn.value,pickStarter,select:k=>{
+  function choose(first,key,change,pickStarter,hasTempo=false){
+    const btn=button('',()=>open({first,current:btn.value,pickStarter,hasTempo,select:k=>{
       btn.value=k;btn.replaceChildren(summary(k));change?.(k);
     }}),'pickModel');
     btn.value=key;btn.append(summary(key));
     return btn;
   }
-  function open({first=false,current,select,number,pickStarter}){
+  function open({first=false,current,select,number,pickStarter,newPatch=false,hasTempo=false}){
+    first=first&&!Aux.direct;
     const dialog=$('#library'),list=$('#results'),search=$('#findEffect'),family=$('#family'),sort=$('#sortEffects');
     const tags=new Set();
-    $('#libraryTitle').textContent=first?'First module':current?'Replace module':'Module library';
+    $('#libraryTitle').textContent=newPatch?'New patch':first?'First module':current?'Replace module':'Module library';
     $('#libraryHint').classList.toggle('firstSlot',first);
-    $('#libraryHint').textContent=first?'Slot 01 must mute the dry signal. You can browse all modules. Use 02–06 for the others.':
+    $('#libraryHint').textContent=newPatch?'Choose any first module. Your new patch is saved in the LEAD–70 bank.':
+      first?'Slot 01 must mute the dry signal. You can browse all modules. Use 02–06 for the others.':
       !select?'Six slots in use. Choose a slot to replace a module.':
       current?'Choose a module for this slot. Apply in Module settings to keep it.':
       'Add to slot '+num(number)+' · Modules run in series. Check available DSP on the processor.';
@@ -124,11 +126,13 @@ const Library=(()=>{
       const later=first && f.dry<0 && !f.reference;
       const starter=later && pickStarter && starterFor(key);
       const action=button('',()=>{dialog.close();if(starter)pickStarter(starter);else select(key)},'fxChoose');
-      const blocked=f.reference || !select || (later && !starter);
+      const duplicateTempo=key==='BPM'&&hasTempo;
+      const blocked=f.reference || !select || (later && !starter) || duplicateTempo;
       action.disabled=blocked;
-      action.setAttribute('aria-label',(blocked?'View ':starter?'Start a wet chain with ':current===key?'Keep ':current||first?'Choose ':'Add ')+f.title);
+      action.setAttribute('aria-label',(blocked?'View ':newPatch?'Start with ':starter?'Start a wet chain with ':current===key?'Keep ':current||first?'Choose ':'Add ')+f.title);
       const badges=el('div','badges mono');
       badges.append(el('span','',f.group));
+      if(duplicateTempo)badges.append(el('span','slotBadge','Already in chain'));
       if(f.dry>=0)badges.append(el('span','dryBadge','Dry off'));
       if(later)badges.append(el('span','slotBadge',starter?'2-module starter':'Slots 02–06 only'));
       if(f.tags.includes('W'))badges.append(el('span','wideBadge','Stereo'));
@@ -169,8 +173,8 @@ const Library=(()=>{
         stars.append(star);
       }
       const manual=el('a','','Zoom ↗');
-      manual.href='https://zoomcorp.com/media/documents/E_MS-70CDRplus_FX-list.pdf#page='+f.page;
-      manual.target='_blank';manual.rel='noopener';manual.title='Zoom effect list · page '+f.page;
+      manual.href=f.page?'https://zoomcorp.com/media/documents/E_MS-70CDRplus_FX-list.pdf#page='+f.page:'https://zoomcorp.com/manuals/ms-70cdrplus-en/';
+      manual.target='_blank';manual.rel='noopener';manual.title=f.page?'Zoom effect list · page '+f.page:'Zoom manual · Tapping to change the tempo';
       manual.setAttribute('aria-label','Zoom manual for '+f.title);
       const count=el('span','useCount',uses(key)+' use'+(uses(key)===1?'':'s'));
       count.title='Confirmed selections in this browser';

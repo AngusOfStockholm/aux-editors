@@ -1,6 +1,6 @@
 // MS-70CDR+ only. See README for the Zoom Explorer protocol and PTCF references.
 // Parameter order follows the pedal, including switches that are separate from the radar chart.
-const Aux = (() => {
+function createZoomPatches(direct=false) {
   const scale = (label, max = 100, offset = 0, unit = '') => ({label, max, offset, unit});
   const choice = (label, ...options) => ({...scale(label, options.length - 1), options});
   const dry = choice('Dry', 'Off', 'On'), tail = choice('Tail', 'Off', 'On');
@@ -27,9 +27,17 @@ const Aux = (() => {
     stereo: {id: 0x06000061, title:'Stereo Chorus', params:[scale('Depth'),scale('Rate',49,1),scale('Tone',10),mix,vol], defaults:[61,16,7,48,80]}
   };
   const catalog=typeof module==='undefined'?Catalog:require('./catalog.js');
-  catalog.populate(effects);
+  catalog.populate(effects,direct);
+  // The built-in BPM utility has no ZD2 and no EDTB parameters. It uses
+  // one slot and controls the patch's shared PRM2 tempo.
+  if(direct)effects.BPM={
+    id:0x07000ff0,code:'BPM',alias:'BPM',title:'Tap Tempo',group:'Special',order:10,
+    params:[],defaults:[],dry:-1,tags:'',gear:'',
+    description:'Tap the footswitch to set the patch tempo for synced effects. One BPM module per patch.',
+    glyph:{name:'Pendulum',svg:'<g stroke="currentColor" stroke-width="2.4" fill="none"><path d="M7 39h34M10 39l7-31h14l7 31" fill="#b5d5e0"/><path d="M24 33 37 4M15 17h13M14 23h10"/><circle cx="24" cy="33" r="3" fill="#ff692b"/></g>'}
+  };
   // Values are raw parameter indices. Slap Back time index 0 is 1 ms.
-  const bank = [
+  const bank = direct ? directBank() : [
     ['Glass Hall','church','Pads','Long, dark reflections leave room for the attack of a bright pad.',[42,78,46,100,72,0,0]],
     ['Slow Drift','tri','Chords','Three slow-moving voices widen a sustained saw chord.',[68,17,64,100,0]],
     ['Pulse Grid','slap','Arps','A 250 ms echo sits on the eighth notes at 120 BPM.',[249,36,100,0,1,0,0]],
@@ -39,18 +47,42 @@ const Aux = (() => {
     ['Dust Cloud','lofi','Leads','A grainy, rolled-off tail trails a narrow mono lead.',[1,64,38,100,0,0]],
     ['Twin Hit','slap','Bass','One close repeat gives a short bass stab a second attack.',[82,0,100,0,1,0,0]]
   ].map(([name,key,voice,note,values]) => ({name,key,voice,note,values,fx:effects[key]}));
-  for (const p of bank) {
-    p.fx.defaults ??= p.values;
-    p.slots = [{key:p.key,values:p.values}];
+  if(!direct){
+    for (const p of bank) {
+      p.fx.defaults ??= p.values;
+      p.slots = [{key:p.key,values:p.values}];
+    }
+    bank[1].slots.push({key:'plate',values:[18,47,45,34,72,58,80,0]});
+    bank[3].slots.push({key:'shimmer',values:[29,62,38,0,80,58]});
+    bank[5].slots.push({key:'detune',values:[19,16,7,38,80]});
   }
-  bank[1].slots.push({key:'plate',values:[18,47,45,34,72,58,80,0]});
-  bank[3].slots.push({key:'shimmer',values:[29,62,38,0,80,58]});
-  bank[5].slots.push({key:'detune',values:[19,16,7,38,80]});
+  function directBank(){
+    const slot=(key,...values)=>({key,values:values.length?values:[...effects[key].defaults]});
+    const sound=(name,voice,note,...slots)=>({name,voice,note,slots});
+    return [
+      sound('Ping-Pong','Sequence','Play short notes and leave space for the echoes. Mix sets the echo level around the original attack.',
+        slot('PP_DLY_M')),
+      sound('Double Take','Mono lead','A quiet second voice sits seven cents up. A short plate softens the space between notes.',
+        slot('detune',32,13,7,35,80),slot('plate',17,39,54,22,82,61,80,0)),
+      sound('Blue Hour','Keys','Slow chorus keeps the original keys in focus. A dark hall catches the releases.',
+        slot('tri',66,12,60,37,1),slot('hall',29,57,26,0,74,45)),
+      sound('Pocket Bass','Bass','One octave tucked below a single-note bass line. Adjust Dry level to bring the attack forward.',
+        slot('OCTAVE_C',36,0,7,91,82,80),slot('COMP',4,0,6,78)),
+      sound('Relay','Plucks','Pick dynamics open a resonant filter. A soft analog echo answers from side to side.',
+        slot('A_FILTER',0,5,5,54),slot('ANDLY_C',946,2,23,27,6,80,1,0)),
+      sound('Step Garden','Digital','A random low-pass filter moves through a sustained digital tone. Stereo chorus widens the steps.',
+        slot('RNDMFLTR',2,14,54,80),slot('stereo',48,10,7,35,80)),
+      sound('Split Level','Lead','Switch Line Selector off to skip the phaser and plate together. Set each path level independently.',
+        slot('LINESEL'),slot('PHASER_C',1,70,12,38,80),slot('plate',6,36,49,21,76,62,80,0)),
+      sound('Paper Moon','Texture','A trace of reduced resolution under the original note. Let the reverse swell emerge on long releases.',
+        slot('BITCRUSH',5,4,7,32,80),slot('reverse',48,61,1,25,0))
+    ];
+  }
   function validate(fx, values) {
-    if (!Object.values(effects).includes(fx) || fx.reference || values.length !== fx.params.length ||
+    if (!Object.values(effects).includes(fx) || fx.reference || !Array.isArray(values) || values.length !== fx.params.length ||
         (fx.dry>=0 && values[fx.dry] !== 0) || !fx.params.every((p,i) =>
           Number.isInteger(values[i]) && values[i] >= 0 && values[i] <= p.max)) {
-      throw Error('Invalid settings or DRY is on.');
+      throw Error(direct?'Invalid module settings.':'Invalid settings or DRY is on.');
     }
   }
   // TXE1 in the factory bank uses printable ASCII, padded to four bytes.
@@ -98,21 +130,27 @@ const Aux = (() => {
     const missing = (prm[2]>>6) | ((prm[3]&15)<<2);
     const english=chunks.get('TXE1');
     const note=english?ascii(english,0,english.length):'';
-    return {name:ascii(name,0,28),note,slots,missing,bytes:bytes.slice(0,length)};
+    const tempo=(prm[30]>>4)|((prm[31]&15)<<4);
+    return {name:ascii(name,0,28),note,slots,missing,bytes:bytes.slice(0,length),tempo};
   }
   function check(slots) {
-    if (!Array.isArray(slots) || !slots.length || slots.length>6 || !(effects[slots[0].key]?.dry>=0))
-      throw Error('Start with a module that can turn dry off. Use up to six slots.');
-    for (const {key,values} of slots) validate(effects[key],values);
+    if (!Array.isArray(slots) || !slots.length || slots.length>6)throw Error('Use one to six modules.');
+    if (!direct && !(effects[slots[0].key]?.dry>=0))throw Error('Start with a module that can turn dry off.');
+    if(slots.filter(s=>s.key==='BPM').length>1)throw Error('Use one BPM module per patch.');
+    for (const {key,values,enabled=true} of slots) {
+      if(typeof enabled!=='boolean'||(!direct&&!enabled))throw Error('Invalid module state.');
+      validate(effects[key],values);
+    }
   }
   function removalReason(slots,index) {
     if(slots.length===1)return 'A patch needs at least one module. Use Change above to replace this one.';
-    if(index===0 && effects[slots[1].key].dry<0)
+    if(!direct && index===0 && effects[slots[1].key].dry<0)
       return effects[slots[1].key].title+' cannot mute the dry signal. To remove slot 01, first put a module marked Dry off in slot 02.';
     return '';
   }
-  function encode({name,slots,note=''}) {
+  function encode({name,slots,note='',tempo=120}) {
     check(slots);
+    if(direct && (!Number.isInteger(tempo)||tempo<40||tempo>250))throw Error('Set tempo from 40 to 250 BPM.');
     if (!/^[ -~]{1,28}$/.test(name) || !name.trim()) throw Error('Use 1–28 plain characters for the name.');
     const error=descriptionError(note);
     if(error)throw Error(error);
@@ -128,22 +166,26 @@ const Aux = (() => {
     chunk(text,'TXJ1',0); chunk(text+8,'TXE1',padded);
     write(text+16,note);
     chunk(edit-8,'EDTB',24*n);
-    slots.forEach(({key,values},i)=>{
+    slots.forEach(({key,values,enabled=true},i)=>{
       const id=effects[key].id;
       u32(36+i*4,id);
-      let bits=(BigInt(id)<<1n)|1n, shift=30n;
+      let bits=(BigInt(id)<<1n)|BigInt(enabled), shift=30n;
       values.forEach((v,j)=>{bits |= BigInt(v)<<shift; shift += BigInt(widths[j])});
       for(let j=0;j<24;j++) { d[edit+i*24+j]=Number(bits&255n); bits >>= 8n; }
     });
     chunk(prm-8,'PRM2',32);
     d.set([0x80,0x0c],prm+9); // patch level 100, select first slot
     view.setUint16(prm+11,[0,0,2,0x42,0x642,0x8642,0x8642][n],true);
-    d.set([0x80,0x07],prm+30); // 120 BPM
+    view.setUint16(prm+30,(direct?tempo:120)<<4,true);
     chunk(prm+32,'NAME',32); write(prm+40,name.padEnd(28));
     return d;
   }
   function inspect(p) {
     if (p.missing) return 'Missing module';
+    if (direct){
+      if(p.slots.some(s=>!s.fx))return 'Empty or unknown module';
+      return p.slots.filter(s=>s.enabled).length+' of '+p.slots.length+' modules on';
+    }
     const first=p.slots[0];
     if (!first.enabled || !first.id) return 'Check bypass';
     if (!first.fx || first.fx.dry<0) return 'Check dry path';
@@ -153,16 +195,18 @@ const Aux = (() => {
   }
   function fromFile(p) {
     const slots=p.slots.map(({enabled,fx,values})=>{
-      if (!enabled || !fx || p.missing) throw Error('Only enabled modules from this library can be rebuilt.');
+      if (!fx || p.missing || (!direct&&!enabled)) throw Error('This chain cannot be rebuilt in this editor.');
       const raw=values.slice(0,fx.params.length);
       if (fx.dry>=0) raw[fx.dry]=0;
-      return {key:Object.keys(effects).find(k=>effects[k]===fx),values:raw};
+      return {key:Object.keys(effects).find(k=>effects[k]===fx),values:raw,...(!enabled?{enabled:false}:{})};
     });
     check(slots);
     const error=descriptionError(p.note);
     if(error)throw Error(error);
-    return {name:p.name.replace(/[^ -~]/g,'').trim() || 'New patch',note:p.note,slots};
+    const tempo=direct && p.tempo>=40 && p.tempo<=250 && p.tempo!==120?{tempo:p.tempo}:{};
+    return {name:p.name.replace(/[^ -~]/g,'').trim() || 'New patch',note:p.note,slots,...tempo};
   }
-  return {effects,bank,starters:catalog.starters,parse,encode,validate,check,removalReason,inspect,fromFile,descriptionLimit,descriptionError};
-})();
-if (typeof module !== 'undefined') module.exports=Aux;
+  return {direct,effects,bank,starters:direct?[]:catalog.starters,parse,encode,validate,check,removalReason,inspect,fromFile,descriptionLimit,descriptionError};
+}
+const Aux=createZoomPatches(typeof document!=='undefined' && document.documentElement.dataset.editor==='lead');
+if (typeof module !== 'undefined') module.exports=Object.assign(Aux,{createZoomPatches});
